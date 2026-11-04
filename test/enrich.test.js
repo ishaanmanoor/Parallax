@@ -164,7 +164,7 @@ test("settings save to the data folder and only through a JSON PUT", async () =>
 
 test("live news answers from cache and announces each new edition", async () => {
   const { createNewsService, fixtureFetcher } = require("../server/news");
-  const getNews = createNewsService({ fetcher: fixtureFetcher(path.join(__dirname, "fixtures")), images: null, live: false, ttl: 0 });
+  const getNews = createNewsService({ fetcher: fixtureFetcher(path.join(__dirname, "fixtures")), images: null, live: false, ttl: 0, now: () => Date.parse("2026-10-23T01:00:00Z") });
   const editions = [];
   getNews.onUpdate((n) => editions.push(n));
   const first = await getNews();
@@ -172,6 +172,7 @@ test("live news answers from cache and announces each new edition", async () => 
   assert.equal(getNews.progress().phase, "ready");
   const second = await getNews();
   assert.equal(second, first, "a stale cache is served at once while it rebuilds");
-  await new Promise((r) => setTimeout(r, 300));
+  // A rebuild takes a few hundred milliseconds, longer while other test files run.
+  for (let waited = 0; editions.length < 2 && waited < 5000; waited += 50) await new Promise((r) => setTimeout(r, 50));
   assert.equal(editions.length, 2, "the background rebuild announced a new edition");
 });

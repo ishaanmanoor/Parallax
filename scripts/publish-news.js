@@ -7,10 +7,15 @@ const path = require("path");
 const { buildNews, fetchText } = require("../server/news");
 const { createLeanModel } = require("../server/lean-model");
 const { createImageFinder } = require("../server/images");
+const { buildPack } = require("../server/sections");
 
 // Article pages read per run for missing images. Found images are kept between runs.
 const IMAGE_FETCHES = 400;
 const MAX_IMAGES = 6000;
+// The free plan allows 1,000 KV writes a day. Each run writes the edition, the API pack and
+// the edition record, and the state key only once it is 14 minutes old, so at most about 970
+// writes a day even when every 5 minute run happens.
+const STATE_EVERY = 14 * 60 * 1000;
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "wrangler.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, ""));
 const account = process.env.CLOUDFLARE_ACCOUNT_ID || config.account_id;
@@ -48,8 +53,7 @@ async function fillImages(news, finder) {
 
 async function main() {
   if (!token || !account) throw new Error("set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID");
-  // Lean evidence and found images share one key, keeping each run to three KV writes, so a
-  // run every 5 minutes stays inside the free plan's 1,000 writes a day.
+  // Lean evidence and found images share one key, saved when older than STATE_EVERY.
   const saved = (await getJson("state")) || {};
   const leanModel = createLeanModel({ saved: saved.evidence });
   const finder = createImageFinder({ saved: saved.images });
@@ -58,9 +62,14 @@ async function main() {
   // Keep the last good edition when every feed fails.
   if (!news.articleCount) throw new Error("no articles, keeping the previous edition");
   await put("news", JSON.stringify(news));
-  // The small record pages poll to learn a new edition is out.
+  // Sections, feeds and MCP read this, see server/sections.js.
+  await put("pack", buildPack(news));
+  // The small record pages poll to learn a new edition is out. Written last, so the Worker
+  // never sees a new edition record before its pack.
   await put("edition", JSON.stringify({ updated: news.updated, articleCount: news.articleCount }));
-  await put("state", JSON.stringify({ evidence: leanModel.entries(), images: finder.entries().slice(-MAX_IMAGES) }));
+  if (!(Date.now() - (saved.savedAt || 0) < STATE_EVERY)) {
+    await put("state", JSON.stringify({ savedAt: Date.now(), evidence: leanModel.entries(), images: finder.entries().slice(-MAX_IMAGES) }));
+  }
   const online = news.sources.filter((s) => s.ok).length;
   console.log(`Published ${news.articleCount} articles in ${news.clusters.length} stories from ${online} of ${news.sources.length} sources`);
 }

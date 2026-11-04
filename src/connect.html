@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'none'">
+  <title>Parallax Connect</title>
+  <meta name="description" content="Connect AI agents, feed readers and automations to Parallax news with MCP, RSS, JSON Feed and a JSON API.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="Parallax · Top stories" href="/feeds/top.rss">
+  <link rel="alternate" type="application/rss+xml" title="Parallax · Latest" href="/feeds/latest.rss">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap">
+  <style>
+    :root {
+      --bg: #000; --panel: #141517; --raised: #1f2023; --line: #2a2b2e; --text: #e3e3e3; --muted: #c4c7c5; --dim: #9aa0a6; --accent: #a8c7fa;
+      --sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Roboto Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--sans); }
+    main { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; }
+    header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    header a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 18px; display: inline-flex; align-items: center; gap: 8px; }
+    h1 { font-size: 32px; line-height: 1.2; margin: 24px 0 8px; font-weight: 500; }
+    h2 { font-size: 20px; margin: 40px 0 8px; font-weight: 500; }
+    h3 { font-size: 15px; margin: 22px 0 6px; font-weight: 500; color: var(--muted); }
+    p { margin: 8px 0; color: var(--muted); }
+    a { color: var(--accent); }
+    code { font: 13px var(--mono); background: var(--raised); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+    pre { font: 13px/1.5 var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; overflow-x: auto; margin: 8px 0; color: var(--text); }
+    pre code { background: none; padding: 0; }
+    .lead { font-size: 17px; color: var(--muted); }
+    .endpoint { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 16px 0; }
+    .endpoint b { display: block; font-weight: 500; color: var(--text); }
+    .endpoint code { font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--dim); font-weight: 500; }
+    td a { margin-right: 10px; }
+    .table-wrap { overflow-x: auto; }
+    .note { font-size: 13px; color: var(--dim); }
+  </style>
+</head>
+<body>
+<main>
+  <header><a href="/"><img src="assets/icon.svg" alt="" width="22" height="22">Parallax</a></header>
+
+  <h1>Connect AI agents, feeds and automations</h1>
+  <p class="lead">Parallax reads 140+ outlets across the political spectrum and around the world, groups articles into stories and scores each one for lean and tone. Everything below is free, read only, needs no key and runs on the website, so it works whether or not the desktop app is open. New editions land about every 5 minutes.</p>
+
+  <div class="endpoint"><b>MCP server (Streamable HTTP)</b><code>https://parallax.ishman.workers.dev/mcp</code></div>
+  <div class="endpoint"><b>RSS, Atom and JSON Feed</b><code>https://parallax.ishman.workers.dev/feeds/&lt;section&gt;.rss</code></div>
+  <div class="endpoint"><b>JSON API and OpenAPI</b><code>https://parallax.ishman.workers.dev/api/v1</code> · <code>https://parallax.ishman.workers.dev/openapi.json</code></div>
+
+  <h2>Sections</h2>
+  <p>Every section has a feed and an API endpoint. Articles can sit in several sections, so a crypto policy story shows up in both crypto and politics.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Section</th><th>What is in it</th><th>Feeds</th></tr></thead>
+    <tbody>
+      <tr><td><code>top</code></td><td>Biggest stories, ranked by how many outlets cover them</td><td><a href="/feeds/top.rss">RSS</a><a href="/feeds/top.atom">Atom</a><a href="/feeds/top.json">JSON</a></td></tr>
+      <tr><td><code>latest</code></td><td>Every article, newest first</td><td><a href="/feeds/latest.rss">RSS</a><a href="/feeds/latest.atom">Atom</a><a href="/feeds/latest.json">JSON</a></td></tr>
+      <tr><td><code>politics</code></td><td>Elections, government, Congress, courts and policy</td><td><a href="/feeds/politics.rss">RSS</a><a href="/feeds/politics.atom">Atom</a><a href="/feeds/politics.json">JSON</a></td></tr>
+      <tr><td><code>business</code></td><td>Companies, the economy, trade, jobs and markets</td><td><a href="/feeds/business.rss">RSS</a><a href="/feeds/business.atom">Atom</a><a href="/feeds/business.json">JSON</a></td></tr>
+      <tr><td><code>markets</code></td><td>Stocks, bonds, rates, commodities and crypto markets</td><td><a href="/feeds/markets.rss">RSS</a><a href="/feeds/markets.atom">Atom</a><a href="/feeds/markets.json">JSON</a></td></tr>
+      <tr><td><code>crypto</code></td><td>Bitcoin, Ethereum, stablecoins, DeFi and crypto policy</td><td><a href="/feeds/crypto.rss">RSS</a><a href="/feeds/crypto.atom">Atom</a><a href="/feeds/crypto.json">JSON</a></td></tr>
+      <tr><td><code>technology</code></td><td>AI, chips, software, big tech and cybersecurity</td><td><a href="/feeds/technology.rss">RSS</a><a href="/feeds/technology.atom">Atom</a><a href="/feeds/technology.json">JSON</a></td></tr>
+      <tr><td><code>world</code></td><td>International affairs and outlets outside the US</td><td><a href="/feeds/world.rss">RSS</a><a href="/feeds/world.atom">Atom</a><a href="/feeds/world.json">JSON</a></td></tr>
+      <tr><td><code>us</code></td><td>Coverage from US outlets</td><td><a href="/feeds/us.rss">RSS</a><a href="/feeds/us.atom">Atom</a><a href="/feeds/us.json">JSON</a></td></tr>
+      <tr><td><code>science</code></td><td>Space, research and discoveries</td><td><a href="/feeds/science.rss">RSS</a><a href="/feeds/science.atom">Atom</a><a href="/feeds/science.json">JSON</a></td></tr>
+      <tr><td><code>health</code></td><td>Medicine, public health and health policy</td><td><a href="/feeds/health.rss">RSS</a><a href="/feeds/health.atom">Atom</a><a href="/feeds/health.json">JSON</a></td></tr>
+      <tr><td><code>climate</code></td><td>Climate, weather, disasters and energy</td><td><a href="/feeds/climate.rss">RSS</a><a href="/feeds/climate.atom">Atom</a><a href="/feeds/climate.json">JSON</a></td></tr>
+      <tr><td><code>sports</code></td><td>Leagues, games and athletes</td><td><a href="/feeds/sports.rss">RSS</a><a href="/feeds/sports.atom">Atom</a><a href="/feeds/sports.json">JSON</a></td></tr>
+      <tr><td><code>culture</code></td><td>Film, TV, music, books and celebrities</td><td><a href="/feeds/culture.rss">RSS</a><a href="/feeds/culture.atom">Atom</a><a href="/feeds/culture.json">JSON</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Filters</h3>
+  <p>Add these to any feed or API URL, and combine them freely.</p>
+  <div class="table-wrap">
+  <table>
+    <tbody>
+      <tr><td><code>lean</code></td><td><code>left</code>, <code>center</code>, <code>right</code>, <code>unrated</code>, <code>nonpolitical</code>, comma separated</td></tr>
+      <tr><td><code>region</code></td><td><code>us</code>, <code>uk</code>, <code>europe</code>, <code>canada</code>, <code>asia-pacific</code>, <code>south-asia</code>, <code>middle-east</code>, <code>africa</code>, <code>latin-america</code></td></tr>
+      <tr><td><code>source</code></td><td>Outlet ids from <a href="/api/v1/sources">/api/v1/sources</a>, such as <code>coindesk,bloomberg</code></td></tr>
+      <tr><td><code>tone</code></td><td><code>positive</code>, <code>negative</code> or <code>neutral</code></td></tr>
+      <tr><td><code>since</code></td><td><code>30m</code>, <code>6h</code>, <code>2d</code> or an ISO date</td></tr>
+      <tr><td><code>q</code></td><td>Words that must all appear in the headline, summary or outlet name</td></tr>
+      <tr><td><code>limit</code></td><td>How many items, 50 by default in feeds and 25 in the API, up to 200</td></tr>
+      <tr><td><code>view</code></td><td>Feeds only: <code>stories</code> or <code>articles</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+<pre><code>https://parallax.ishman.workers.dev/feeds/crypto.rss
+https://parallax.ishman.workers.dev/feeds/politics.rss?lean=right&amp;since=12h
+https://parallax.ishman.workers.dev/feeds/business.atom?region=europe,uk
+https://parallax.ishman.workers.dev/feeds/latest.json?q=federal+reserve</code></pre>
+
+  <h2>MCP clients</h2>
+  <p>The MCP server has eight read only tools: <code>get_news</code>, <code>get_top_stories</code>, <code>get_story</code>, <code>search_news</code>, <code>list_sections</code>, <code>list_sources</code>, <code>get_markets</code> and <code>get_feed_url</code>. Ask your agent things like "crypto news from the last 6 hours", "how are left and right outlets covering the top story" or "what is BTC funding right now".</p>
+
+  <h3>Claude Code</h3>
+<pre><code>claude mcp add --transport http parallax https://parallax.ishman.workers.dev/mcp</code></pre>
+
+  <h3>Claude Desktop and claude.ai</h3>
+  <p>Settings, then Connectors, then Add custom connector. Name it Parallax and paste <code>https://parallax.ishman.workers.dev/mcp</code>.</p>
+
+  <h3>ChatGPT</h3>
+  <p>With developer mode on, go to Settings, then Apps and Connectors, then Create, and paste the MCP URL with no authentication. For a custom GPT, add an Action and import <code>https://parallax.ishman.workers.dev/openapi.json</code>.</p>
+
+  <h3>Cursor</h3>
+  <p><code>~/.cursor/mcp.json</code> or <code>.cursor/mcp.json</code> in a project:</p>
+<pre><code>{ "mcpServers": { "parallax": { "url": "https://parallax.ishman.workers.dev/mcp" } } }</code></pre>
+
+  <h3>VS Code (GitHub Copilot)</h3>
+  <p><code>.vscode/mcp.json</code>:</p>
+<pre><code>{ "servers": { "parallax": { "type": "http", "url": "https://parallax.ishman.workers.dev/mcp" } } }</code></pre>
+
+  <h3>Windsurf</h3>
+  <p><code>~/.codeium/windsurf/mcp_config.json</code>:</p>
+<pre><code>{ "mcpServers": { "parallax": { "serverUrl": "https://parallax.ishman.workers.dev/mcp" } } }</code></pre>
+
+  <h3>Gemini CLI</h3>
+  <p><code>~/.gemini/settings.json</code>:</p>
+<pre><code>{ "mcpServers": { "parallax": { "httpUrl": "https://parallax.ishman.workers.dev/mcp" } } }</code></pre>
+
+  <h3>OpenAI Codex CLI</h3>
+  <p><code>~/.codex/config.toml</code>:</p>
+<pre><code>[mcp_servers.parallax]
+url = "https://parallax.ishman.workers.dev/mcp"</code></pre>
+
+  <h3>Cline, Roo Code and other clients</h3>
+<pre><code>{ "mcpServers": { "parallax": { "type": "streamableHttp", "url": "https://parallax.ishman.workers.dev/mcp" } } }</code></pre>
+
+  <h3>Clients that only run local commands</h3>
+  <p>Use the bridge in the Parallax repository, which has no dependencies, or <code>mcp-remote</code>. Both forward to the hosted server.</p>
+<pre><code>{ "mcpServers": { "parallax": { "command": "node", "args": ["/path/to/Parallax/mcp/stdio.js"] } } }
+{ "mcpServers": { "parallax": { "command": "npx", "args": ["-y", "mcp-remote", "https://parallax.ishman.workers.dev/mcp"] } } }</code></pre>
+
+  <h2>JSON API</h2>
+  <p>CORS is open, so pages and agents can call it from anywhere. The full description is at <a href="/openapi.json">/openapi.json</a>, for ChatGPT Actions, LangChain, LlamaIndex, n8n or any tool that imports OpenAPI. There is a short guide for language models at <a href="/llms.txt">/llms.txt</a>.</p>
+<pre><code>GET /api/v1/sections                       sections with counts and feed URLs
+GET /api/v1/news?section=crypto&amp;limit=20   newest articles, all filters apply
+GET /api/v1/stories?section=politics       top stories with left, center and right coverage
+GET /api/v1/stories/{id}                   every outlet's article about one story
+GET /api/v1/search?q=tariffs&amp;lean=left     search current articles
+GET /api/v1/sources?region=europe          outlets, ratings and feed status
+GET /api/v1/markets?crypto=BTC,ETH         indices, stocks, perps and Fear and Greed</code></pre>
+<pre><code>curl "https://parallax.ishman.workers.dev/api/v1/news?section=crypto&amp;since=6h"</code></pre>
+
+  <h2>Feed readers and automations</h2>
+  <p>Paste any feed URL into Feedly, Inoreader, NetNewsWire, Reeder or Thunderbird. For automations, use it as an RSS trigger in Zapier, Make, IFTTT or n8n, subscribe in Slack with <code>/feed subscribe &lt;url&gt;</code>, or post to Discord with MonitoRSS.</p>
+
+  <h2>Running your own copy</h2>
+  <p>The local server (<code>npm run web</code>) and the desktop app serve the same endpoints on their own port, such as <code>http://127.0.0.1:5173/mcp</code>. Point the stdio bridge at one with <code>PARALLAX_URL=http://127.0.0.1:5173</code>.</p>
+
+  <p class="note">Lean ratings come from AllSides and Media Bias/Fact Check. Lean and tone are automated estimates, not fact checks. Headlines and summaries belong to their outlets and every item links back to the original article. Market data is not financial advice.</p>
+</main>
+</body>
+</html>

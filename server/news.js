@@ -40,7 +40,7 @@ function describeSource(source, estimate) {
   const lean = estimated ? estimate.lean : source.lean;
   const label = source.nonpolitical ? "Nonpolitical" : estimated ? `${leanLabel(lean / 2)} (est.)` : leanLabelFor(source.lean);
   const ratedBy = source.lean != null ? source.ratedBy || "AllSides" : estimated ? "Phrase model" : null;
-  return { id: source.id, name: source.name, lean, rated: source.lean != null, ratedBy, estimated, nonpolitical: !!source.nonpolitical, label, region: source.region, kind: source.kind, site: source.site };
+  return { id: source.id, name: source.name, lean, rated: source.lean != null, ratedBy, estimated, nonpolitical: !!source.nonpolitical, label, region: source.region, kind: source.kind, beat: source.beat || null, site: source.site };
 }
 
 const phraseWeight = (found, dict) => found.reduce((s, p) => s + dict[p], 0);
@@ -166,7 +166,9 @@ function createNewsService({
   dataDir = process.env.PARALLAX_DATA || null,
   ttl = TTL,
   live = !process.env.PARALLAX_FIXTURES,
-  liveEvery = LIVE_EVERY
+  liveEvery = LIVE_EVERY,
+  // The clock for article age, so tests can pin it to their fixtures' dates.
+  now = Date.now
 } = {}) {
   const leanModel = createLeanModel({ dataDir });
   const listeners = new Set();
@@ -176,7 +178,7 @@ function createNewsService({
   let progress = { phase: "idle", done: 0, total: 0 };
 
   function rebuild() {
-    pending ||= buildNews(fetcher, Date.now(), { images, leanModel, onProgress: (p) => (progress = p) })
+    pending ||= buildNews(fetcher, now(), { images, leanModel, onProgress: (p) => (progress = p) })
       .then((data) => {
         // Keep serving the last good result when every feed fails.
         if (data.articleCount || !cache) {

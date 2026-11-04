@@ -5,7 +5,23 @@ const { createNewsService } = require("./news");
 const { createMarketsService, SYMBOLS } = require("./markets");
 const { createQuoteStream } = require("./stream");
 const { SOURCES } = require("./sources");
+const { buildPack, openPack } = require("./sections");
+const { handlePublic } = require("./api");
 const { version } = require("../package.json");
+
+const MAX_BODY = 256 * 1024;
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > MAX_BODY) reject(new Error("body too large")), req.destroy();
+    });
+    req.on("end", () => resolve(body));
+    req.on("error", reject);
+  });
+}
 
 const root = path.join(__dirname, "..", "src");
 const TYPES = {
@@ -94,8 +110,27 @@ function createServer(options = {}) {
     "/api/info": async () => ({ version, sources: SOURCES.length, desktop: !!options.desktop })
   };
 
+  // The public API, feeds and MCP endpoint read a sections pack built once per edition.
+  let packed = null;
+  const getPack = async () => {
+    const news = await getNews();
+    if (!news || news.sample) return null;
+    if (packed?.news !== news) packed = { news, pack: openPack(buildPack(news)) };
+    return packed.pack;
+  };
+
   return http.createServer(async (req, res) => {
     const pathname = req.url.split("?")[0];
+    if (/^\/(mcp|feeds|api\/v1|openapi\.json|llms\.txt|\.well-known\/mcp\.json)(\/|$|\.)/.test(pathname) || pathname === "/feeds") {
+      try {
+        const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+        const body = req.method === "POST" ? await readBody(req) : undefined;
+        const out = await handlePublic({ method: req.method, url, body }, { getPack, getMarkets });
+        if (out) return res.writeHead(out.status, out.headers).end(req.method === "HEAD" ? undefined : out.body);
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
     if (pathname === "/api/stream") {
       if (process.env.PARALLAX_FIXTURES && !options.stream) return res.writeHead(204).end();
       stream ||= createQuoteStream(SYMBOLS.map((s) => s.symbol));

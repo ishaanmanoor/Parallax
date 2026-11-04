@@ -1,6 +1,6 @@
 # Parallax
 
-Parallax is a news reader that shows how the same story is covered across the political spectrum and around the world. It pulls live headlines from 88 outlets in the US, UK, Europe, Canada, Asia-Pacific, South Asia, the Middle East, Africa and Latin America, groups articles about the same event, and scores each one for lean, tone and loaded language. A live market panel streams stock and index prices from Yahoo Finance and crypto perpetuals from Hyperliquid. The same code runs as a website and as an Electron desktop app.
+Parallax is a news reader that shows how the same story is covered across the political spectrum and around the world. It pulls live headlines from 144 outlets in the US, UK, Europe, Canada, Asia-Pacific, South Asia, the Middle East, Africa and Latin America, groups articles about the same event, and scores each one for lean, tone and loaded language. A live market panel streams stock and index prices from Yahoo Finance and crypto perpetuals from Hyperliquid. The same code runs as a website and as an Electron desktop app, and the website also serves the news to AI agents over MCP, RSS feeds and a JSON API, sorted into sections such as politics, business, markets and crypto.
 
 **Website:** [parallax.ishman.workers.dev](https://parallax.ishman.workers.dev)
 
@@ -26,6 +26,32 @@ The settings page, opened from the gear icon, lets you pick the topics and regio
 
 [MDN localStorage docs](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)
 
+## Feeds, API and AI agents
+
+Parallax hands out its news by section for AI agents, feed readers and automations. The hosted copy runs on the website's Cloudflare Worker, so it works around the clock whether or not anyone has the app open. It is free, read only and needs no key, and new editions land about every 5 minutes. [parallax.ishman.workers.dev/connect.html](https://parallax.ishman.workers.dev/connect.html) has copy and paste setup for each client.
+
+| What | URL |
+| --- | --- |
+| MCP server, Streamable HTTP | `https://parallax.ishman.workers.dev/mcp` |
+| RSS, Atom and JSON Feed | `https://parallax.ishman.workers.dev/feeds/<section>.rss`, `.atom` or `.json` |
+| JSON API | `https://parallax.ishman.workers.dev/api/v1` |
+| OpenAPI 3.1 description | `https://parallax.ishman.workers.dev/openapi.json` |
+| Guide for language models | `https://parallax.ishman.workers.dev/llms.txt` |
+
+**Sections.** `top`, `latest`, `politics`, `us`, `world`, `business`, `markets`, `crypto`, `technology`, `science`, `health`, `climate`, `sports` and `culture`. An article joins a section through its topic, its outlet's beat (CoinDesk is always crypto, Nature is always science) or keywords such as "bitcoin" and "stablecoin" for crypto, so it can sit in several sections at once. A story joins a section when at least a third of its articles are in it. The rules are in `server/sections.js`.
+
+**Filters.** Every feed and API call takes `lean` (left, center, right, unrated, nonpolitical), `region` (us, uk, europe, canada, asia-pacific, south-asia, middle-east, africa, latin-america), `source` (outlet ids), `tone` (positive, negative, neutral), `since` (`6h`, `2d` or an ISO date), `q` (words that must all appear) and `limit`. For example `/feeds/politics.rss?lean=right&since=12h` or `/api/v1/news?section=crypto&q=etf`.
+
+**MCP tools.** `get_news`, `get_top_stories`, `get_story` (every outlet's version of one story), `search_news`, `list_sections`, `list_sources`, `get_markets` (indices, stocks, Hyperliquid perps with funding and open interest, Fear and Greed) and `get_feed_url`. All are read only.
+
+```bash
+claude mcp add --transport http parallax https://parallax.ishman.workers.dev/mcp   # Claude Code
+```
+
+Claude Desktop and claude.ai take the URL as a custom connector, ChatGPT takes it as a connector in developer mode or the OpenAPI file as a custom GPT Action, and Cursor, VS Code, Windsurf, Gemini CLI, Codex CLI and Cline take it in their MCP config. For clients that only launch local commands, `mcp/stdio.js` is a dependency free stdio bridge that forwards to the hosted server, and `npx mcp-remote <url>` works too. The local server and the desktop app serve the same endpoints on their own port, and `PARALLAX_URL=http://127.0.0.1:5173 node mcp/stdio.js` points the bridge at one.
+
+[Model Context Protocol docs](https://modelcontextprotocol.io), [JSON Feed spec](https://www.jsonfeed.org/version/1.1/) and [OpenAPI spec](https://spec.openapis.org/oas/v3.1.0)
+
 ## Getting started
 
 You need Node.js 18 or newer.
@@ -48,16 +74,17 @@ All sources are free and need no API keys.
 
 | Data | Source | Fetched by |
 | --- | --- | --- |
-| US headlines | NPR, The New York Times, Vox, NBC News, CBS News, ABC News, Los Angeles Times, Politico, Axios, Business Insider, Time, Mother Jones, The Intercept, Slate, The Hill, Christian Science Monitor, Newsweek, Reason, Fox News, New York Post, Washington Examiner, National Review, Breitbart, Newsmax, Daily Caller, The Federalist, The Washington Times, The Daily Wire, The Dispatch, The Free Press, The Atlantic, PBS News, Semafor, UPI | Server, every 5 minutes by default |
-| International headlines | BBC News, Al Jazeera, DW, France 24, Euronews, RFI, Sky News, The Guardian, The Independent, Daily Mail, The Telegraph, Financial Times, Le Monde, The Irish Times, The Kyiv Independent, EUobserver, Balkan Insight, CBC News, The Globe and Mail, Global News, National Post, South China Morning Post, The Sydney Morning Herald, SBS News, Asia Times, The Japan Times, The Straits Times, Yonhap, The Korea Herald, The Times of India, The Hindu, NDTV, The Times of Israel, The Jerusalem Post, Arab News, Africanews, MercoPress, Buenos Aires Times, Mexico News Daily | Server, every 5 minutes by default |
-| Technology, health, sports and culture | The Verge, Ars Technica, TechCrunch, STAT, ESPN, BBC Sport, Variety | Server, every 5 minutes by default |
-| Market headlines | MarketWatch, The Wall Street Journal, Bloomberg, CNBC, Fortune, Investing.com, CoinDesk, Cointelegraph | Server, every 5 minutes by default |
+| US headlines | NPR, The New York Times, Vox, NBC News, CBS News, ABC News, Los Angeles Times, Politico, Axios, Business Insider, Time, Mother Jones, The Intercept, Slate, The Nation, The New Republic, The Daily Beast, Salon, Democracy Now!, Mediaite, ProPublica, The Hill, Christian Science Monitor, Newsweek, Reason, Roll Call, NewsNation, Fox News, New York Post, Washington Examiner, National Review, Breitbart, Newsmax, Daily Caller, The Federalist, The Washington Times, The Daily Wire, The Dispatch, The Free Press, RealClearPolitics, TheBlaze, Washington Free Beacon, The American Spectator, The American Conservative, Deseret News, The Atlantic, PBS News, Semafor, UPI | Server, every 5 minutes by default |
+| International headlines | BBC News, Al Jazeera, DW, France 24, Euronews, RFI, Sky News, The Guardian, The Independent, Daily Mail, The Telegraph, Financial Times, Le Monde, The Irish Times, The Kyiv Independent, EUobserver, Politico Europe, Euractiv, Meduza, Balkan Insight, CBC News, The Globe and Mail, Global News, National Post, South China Morning Post, The Sydney Morning Herald, SBS News, Asia Times, The Japan Times, The Straits Times, Yonhap, ABC News (Australia), CNA, The Diplomat, Rappler, The Korea Herald, The Times of India, The Hindu, Hindustan Times, Dawn, NDTV, The Times of Israel, The Jerusalem Post, Middle East Eye, Arab News, Africanews, Daily Maverick, MercoPress, Buenos Aires Times, Mexico News Daily | Server, every 5 minutes by default |
+| Technology, science, health, climate, sports and culture | The Verge, Ars Technica, TechCrunch, Wired, Engadget, ZDNET, MIT Technology Review, The Register, ScienceDaily, Nature, Space.com, NASA, STAT, KFF Health News, Inside Climate News, Grist, Carbon Brief, ESPN, BBC Sport, CBS Sports, Yahoo Sports, Variety, The Hollywood Reporter, Deadline, Rolling Stone | Server, every 5 minutes by default |
+| Business and market headlines | MarketWatch, The Wall Street Journal, Bloomberg, CNBC, Fortune, Forbes, Fox Business, The Economist, Fast Company, Quartz, Seeking Alpha, Investing.com | Server, every 5 minutes by default |
+| Crypto headlines | CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine, CryptoSlate, crypto.news, The Defiant | Server, every 5 minutes by default |
 | Article images missing from a feed | The article page's `og:image` or `twitter:image` tag | Server, once per article |
 | Stocks, indices, rates, gold and oil | Yahoo Finance chart API, plus the Yahoo Finance streamer for live ticks while markets are open | Server, charts every minute, ticks streamed to the page |
 | Crypto Fear and Greed | alternative.me | Server, every minute |
 | Crypto perpetuals | Hyperliquid public info API and websocket | Browser, streaming |
 
-Feeds, regions and outlet ratings live in `server/sources.js`, and the parser reads RSS 2.0, RSS 1.0 and Atom. The server fetches sixteen feeds at a time and keeps the newest 25 items per feed from the last 72 hours. If a feed fails, the rest keep working and the bias page marks it offline.
+Feeds, regions, outlet ratings and beats live in `server/sources.js`, and the parser reads RSS 2.0, RSS 1.0 and Atom. The server fetches sixteen feeds at a time and keeps the newest 25 items per feed from the last 72 hours. If a feed fails, the rest keep working and the bias page marks it offline.
 
 Many feeds leave out images or only carry tiny thumbnails. For those articles the server reads the top of the article page for its `og:image` tag, top stories first, and caches the result by link. The first response waits about two and a half seconds for this, then the rest keep arriving in the background and the page picks them up on a quick follow up refresh.
 
@@ -101,6 +128,8 @@ macOS builds need to run on a Mac. The app icon lives in `build/icon.png`, a 102
 
 The live site runs on Cloudflare Workers at [parallax.ishman.workers.dev](https://parallax.ishman.workers.dev). `worker/index.js` serves the `src` folder, fetches market quotes live and hands out the latest news edition from Workers KV. Analyzing an edition takes a few seconds of CPU, more than a free Worker may use, so `scripts/publish-news.js` builds it with the same code as the server and writes it to KV. The News workflow in `.github/workflows/news.yml` runs that script every 5 minutes, and open pages check a small `GET /api/edition` record every minute, then swap in or offer the new stories the same way the desktop app does. With no server stream, the page connects to the Yahoo Finance streamer itself, so prices tick live on the website too.
 
+The publisher also writes a pack of the edition for the feeds, the JSON API and the MCP server: one line per story and per article, each starting with tab separated fields (sections, outlet, region, lean, time). An edition is about 3 MB of JSON, more than a free Worker can parse inside its CPU budget on every request, so requests filter the pack's lines as plain text and only parse the ones they return. Each run writes the edition, the pack and the edition record, and saves the lean evidence and image cache only once that key is 14 minutes old, which keeps a run every 5 minutes inside the free plan's 1,000 KV writes a day.
+
 ```bash
 npm run deploy:web     # deploy the Worker and the site with wrangler
 npm run publish:news   # build and publish a news edition, needs CLOUDFLARE_API_TOKEN
@@ -126,28 +155,34 @@ server/
   lean-model.js phrase evidence lean estimates for unrated outlets
   images.js     article page images for feeds without them
   news.js       fetch, analyze, cluster and cache
+  sections.js   API sections, filters and the pack the Worker serves
+  api.js        public JSON API, feeds, OpenAPI, llms.txt and the /mcp route
+  formats.js    RSS 2.0, Atom and JSON Feed output
+  mcp.js        MCP tools and JSON-RPC handling
   markets.js    Yahoo Finance and Fear and Greed
   stream.js     Yahoo Finance live price stream
 src/
   index.html    page shell and startup screen
+  connect.html  setup for feeds, the API and AI agents
   styles.css    theme and layout
   live.js       API client, sample fallback, price stream and Hyperliquid
   app.js        routing, rendering, live prices and settings
   lightfall.js  WebGL light streaks behind the startup screen
   data.js       sample data used without a server
 electron/       desktop main process, server process and preload bridge
+mcp/            stdio bridge for MCP clients that only run local commands
 scripts/        server launcher and news publisher
 worker/         Cloudflare Worker for the website
 test/           unit tests and saved feed fixtures
 ```
 
-`GET /api/news` returns story clusters with every analyzed article, per source status and the lean model's validation. `GET /api/markets` returns quotes and the Fear and Greed reading. `GET /api/stream` is the server-sent event stream of live prices and `news` events. `GET /api/prefs` and `PUT /api/prefs` read and save settings when the server has a data folder, as the desktop app does. `GET /api/progress` reports feed loading progress for the startup screen, and `GET /api/info` returns the version and outlet count.
+`GET /api/news` returns story clusters with every analyzed article, per source status and the lean model's validation. `GET /api/markets` returns quotes and the Fear and Greed reading. `GET /api/stream` is the server-sent event stream of live prices and `news` events. `GET /api/prefs` and `PUT /api/prefs` read and save settings when the server has a data folder, as the desktop app does. `GET /api/progress` reports feed loading progress for the startup screen, and `GET /api/info` returns the version and outlet count. The public endpoints under `/api/v1`, `/feeds` and `/mcp` are described under Feeds, API and AI agents.
 
 [Node test runner docs](https://nodejs.org/api/test.html)
 
 ## Security
 
-The desktop window runs with context isolation and the sandbox on, and Node integration off. Its preload script exposes only app info, the two desktop settings and the update actions. The page's Content Security Policy only allows scripts from the app itself and network requests to the app and Hyperliquid. All feed text is escaped before it is rendered, and only http and https article links become clickable. Users can't make the server request arbitrary URLs. Besides the fixed feed list, it fetches article links that appear in those feeds to find images, and only when the link and every redirect point at a public host, never localhost, a private network or a link local address.
+The desktop window runs with context isolation and the sandbox on, and Node integration off. Its preload script exposes only app info, the two desktop settings and the update actions. The page's Content Security Policy only allows scripts from the app itself and network requests to the app and Hyperliquid. All feed text is escaped before it is rendered, and only http and https article links become clickable. The public API, feeds and MCP server are read only, take no keys and answer any origin, and their filters are checked against fixed lists before use. Users can't make the server request arbitrary URLs. Besides the fixed feed list, it fetches article links that appear in those feeds to find images, and only when the link and every redirect point at a public host, never localhost, a private network or a link local address.
 
 [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security)
 
