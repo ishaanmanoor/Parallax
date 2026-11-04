@@ -58,6 +58,10 @@ function feedLinks(origin, section, query = "") {
   return { rss: `${origin}/feeds/${section}.rss${q}`, atom: `${origin}/feeds/${section}.atom${q}`, json: `${origin}/feeds/${section}.json${q}` };
 }
 
+function customLinks(origin, name) {
+  return { rss: `${origin}/feeds/custom/${name}.rss`, atom: `${origin}/feeds/custom/${name}.atom`, json: `${origin}/feeds/custom/${name}.json` };
+}
+
 function filterQuery(f, extra = {}) {
   const p = new URLSearchParams();
   if (f.regions?.length) p.set("region", f.regions.join(","));
@@ -76,12 +80,17 @@ function queries(ctx, origin) {
     if (!p) throw new Error("no news edition is ready yet, try again in a minute");
     return p;
   };
-  const parse = (params, opts) => {
+  // Self hosted copies can serve only some sections (ctx.sections).
+  const allowed = (id) => !ctx.sections || ctx.sections.includes(id);
+  const parse = (params, opts, { anySection = false } = {}) => {
+    let f;
     try {
-      return parseFilters(params, opts);
+      f = parseFilters(params, opts);
     } catch (err) {
       throw new BadRequest(err.message);
     }
+    if (!anySection && !allowed(f.section)) throw new BadRequest(`section "${f.section}" is not served here, use one of ${ctx.sections.join(", ")}`);
+    return f;
   };
   const meta = (p, f, count) => ({ updated: p.header.updated, section: f.section, filters: describeFilters(f) || null, count, feeds: feedLinks(origin, f.section, filterQuery(f)) });
   const storyLink = (s) => ({ ...s, link: `${origin}/#/story/${s.id}` });
@@ -89,17 +98,17 @@ function queries(ctx, origin) {
   return {
     async sections() {
       const p = await pack();
-      return { updated: p.header.updated, sections: p.header.sections.map((s) => ({ ...s, feeds: feedLinks(origin, s.id), api: `${origin}/api/v1/news?section=${s.id}` })), regions: REGIONS, leans: LEANS };
+      return { updated: p.header.updated, sections: p.header.sections.filter((s) => allowed(s.id)).map((s) => ({ ...s, feeds: feedLinks(origin, s.id), api: `${origin}/api/v1/news?section=${s.id}` })), regions: REGIONS, leans: LEANS };
     },
-    async news(params, opts) {
+    async news(params, opts, how) {
       const p = await pack();
-      const f = parse(params, opts);
+      const f = parse(params, opts, how);
       const articles = p.articles(f);
       return { ...meta(p, f, articles.length), articles };
     },
-    async stories(params, opts) {
+    async stories(params, opts, how) {
       const p = await pack();
-      const f = parse({ section: "top", ...(typeof params.get === "function" ? Object.fromEntries(params) : params) }, opts);
+      const f = parse({ section: "top", ...(typeof params.get === "function" ? Object.fromEntries(params) : params) }, opts, how);
       const stories = p.stories(f).map(storyLink);
       return { ...meta(p, f, stories.length), stories };
     },
@@ -267,7 +276,23 @@ async function handlePublic(req, ctx) {
     }
     if (path === "/feeds") {
       const s = await q.sections();
-      return reply(200, { updated: s.updated, feeds: s.sections.map(({ id, name, description, feeds }) => ({ id, name, description, ...feeds })), filters: "Add ?region=, ?lean=, ?source=, ?tone=, ?since=, ?q= or ?limit= to any feed" });
+      const custom = (ctx.customFeeds || []).map((c) => ({ id: c.name, custom: true, filters: c.filters, ...customLinks(origin, c.name) }));
+      return reply(200, { updated: s.updated, feeds: [...s.sections.map(({ id, name, description, feeds }) => ({ id, name, description, ...feeds })), ...custom], filters: "Add ?region=, ?lean=, ?source=, ?tone=, ?since=, ?q= or ?limit= to any feed" });
+    }
+    // Named feeds from a self hosted config, with their filters fixed. Only limit can change.
+    const customFeed = /^\/feeds\/custom\/([A-Za-z0-9_-]+)(?:\.([a-z]+))?$/.exec(path);
+    if (customFeed) {
+      const [, name, ext = "rss"] = customFeed;
+      const def = (ctx.customFeeds || []).find((c) => c.name === name);
+      const format = FORMATS[ext];
+      if (!def) return fail(404, `no custom feed named "${name}"`);
+      if (!format) return fail(404, "feeds come as .rss, .atom or .json");
+      const params = { ...def.filters, ...(url.searchParams.get("limit") ? { limit: url.searchParams.get("limit") } : {}) };
+      const section = params.section || "latest";
+      const opts = { maxLimit: 200, defaultLimit: 50 };
+      const view = params.view || (section === "top" ? "stories" : "articles");
+      const data = view === "stories" ? await q.stories(params, opts, { anySection: true }) : await q.news(params, opts, { anySection: true });
+      return reply(200, format.render({ title: `Parallax · ${name}`, description: data.filters || SECTIONS.find((s) => s.id === section).description, home: origin, self: origin + url.pathname + url.search, updated: data.updated, stories: data.stories, articles: data.articles }), format.type);
     }
     const feed = /^\/feeds\/([a-z-]+)(?:\.([a-z]+))?$/.exec(path);
     if (feed) {

@@ -73,11 +73,13 @@ async function pool(jobs, limit) {
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms).unref?.());
 
-async function buildNews(fetcher, now = Date.now(), { images = null, leanModel = createLeanModel(), onProgress = () => {} } = {}) {
+// `sources` defaults to every outlet in sources.js. Self hosted copies pass their own list,
+// see server/config.js.
+async function buildNews(fetcher, now = Date.now(), { images = null, leanModel = createLeanModel(), onProgress = () => {}, sources = SOURCES } = {}) {
   const seen = new Set();
   const collected = [];
-  const tally = new Map(SOURCES.map((s) => [s.id, { count: 0, errors: [] }]));
-  const jobs = SOURCES.flatMap((source) =>
+  const tally = new Map(sources.map((s) => [s.id, { count: 0, errors: [] }]));
+  const jobs = sources.flatMap((source) =>
     source.feeds.map((url) => async () => {
       const t = tally.get(source.id);
       try {
@@ -109,14 +111,14 @@ async function buildNews(fetcher, now = Date.now(), { images = null, leanModel =
       return { id: article.id, outlet: source.id, left: phraseWeight(framing.left, LEFT), right: phraseWeight(framing.right, RIGHT), nonpolitical: source.nonpolitical };
     })
     .filter((e) => !e.nonpolitical);
-  const model = leanModel.update(evidence, SOURCES.filter((s) => !s.nonpolitical));
+  const model = leanModel.update(evidence, sources.filter((s) => !s.nonpolitical));
   collected.forEach(({ source, article }, i) => {
     article.source = describeSource(source, model.outlets.get(source.id));
     article.bias = analyzeBias(texts[i], article.source.lean, article.source.estimated);
   });
   const articles = collected.map((c) => c.article);
 
-  const status = SOURCES.map((s) => {
+  const status = sources.map((s) => {
     const { count, errors } = tally.get(s.id);
     const info = describeSource(s, model.outlets.get(s.id));
     return { ...info, ok: count > 0, count, error: count ? null : errors[0] || "empty feed" };
@@ -168,7 +170,8 @@ function createNewsService({
   live = !process.env.PARALLAX_FIXTURES,
   liveEvery = LIVE_EVERY,
   // The clock for article age, so tests can pin it to their fixtures' dates.
-  now = Date.now
+  now = Date.now,
+  sources = SOURCES
 } = {}) {
   const leanModel = createLeanModel({ dataDir });
   const listeners = new Set();
@@ -178,7 +181,7 @@ function createNewsService({
   let progress = { phase: "idle", done: 0, total: 0 };
 
   function rebuild() {
-    pending ||= buildNews(fetcher, now(), { images, leanModel, onProgress: (p) => (progress = p) })
+    pending ||= buildNews(fetcher, now(), { images, leanModel, sources, onProgress: (p) => (progress = p) })
       .then((data) => {
         // Keep serving the last good result when every feed fails.
         if (data.articleCount || !cache) {
@@ -198,7 +201,7 @@ function createNewsService({
     return cache.data;
   }
   // Load progress for the startup screen. Once a result is cached it reports ready.
-  getNews.progress = () => (cache ? { phase: "ready", done: 1, total: 1, sources: SOURCES.length } : { ...progress, sources: SOURCES.length });
+  getNews.progress = () => (cache ? { phase: "ready", done: 1, total: 1, sources: sources.length } : { ...progress, sources: sources.length });
   getNews.onUpdate = (fn) => listeners.add(fn);
   return getNews;
 }

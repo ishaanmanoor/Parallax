@@ -151,8 +151,19 @@ GET /api/v1/markets?crypto=BTC,ETH         indices, stocks, perps and Fear and G
   <h2>Feed readers and automations</h2>
   <p>Paste any feed URL into Feedly, Inoreader, NetNewsWire, Reeder or Thunderbird. For automations, use it as an RSS trigger in Zapier, Make, IFTTT or n8n, subscribe in Slack with <code>/feed subscribe &lt;url&gt;</code>, or post to Discord with MonitoRSS.</p>
 
-  <h2>Running your own copy</h2>
-  <p>The local server (<code>npm run web</code>) and the desktop app serve the same endpoints on their own port, such as <code>http://127.0.0.1:5173/mcp</code>. Point the stdio bridge at one with <code>PARALLAX_URL=http://127.0.0.1:5173</code>.</p>
+  <h2>Embed on your site</h2>
+  <p>One script tag shows live headlines on any page. It renders in its own shadow root, so it never touches your styles, and refreshes every 5 minutes. It takes the same filters as data attributes, plus <code>data-limit</code>, <code>data-theme</code> (<code>dark</code>, <code>light</code> or <code>auto</code>) and <code>data-title</code>.</p>
+<pre><code>&lt;script src="https://parallax.ishman.workers.dev/embed.js" data-section="crypto" data-limit="8" data-theme="auto" async&gt;&lt;/script&gt;</code></pre>
+
+  <h2>Run it on your own servers</h2>
+  <p>Every piece runs without the app: a terminal CLI, a headless feed server, a Docker image, static export for any static host, webhooks to Discord and Slack, a local stdio MCP server and a library with Express and Fetch handlers. You can pick the outlets and sections, add your own RSS feeds and define custom filtered feeds. The <a href="https://github.com/ishaanman7898/Parallax/blob/main/docs/INTEGRATION.md">integration guide</a> covers each one.</p>
+<pre><code>git clone https://github.com/ishaanman7898/Parallax.git &amp;&amp; cd Parallax &amp;&amp; npm ci --omit=dev
+node bin/parallax.js news crypto
+node bin/parallax.js serve --host 0.0.0.0 --sections crypto,politics,latest
+node bin/parallax.js export --out ./public --every 10m
+node bin/parallax.js watch crypto --webhook https://discord.com/api/webhooks/...
+docker run -p 8080:8080 ghcr.io/ishaanman7898/parallax</code></pre>
+  <p>The local server (<code>npm run web</code>) and the desktop app serve the same endpoints on their own port, such as <code>http://127.0.0.1:5173/mcp</code>.</p>
 
   <p class="note">Lean ratings come from AllSides and Media Bias/Fact Check. Lean and tone are automated estimates, not fact checks. Headlines and summaries belong to their outlets and every item links back to the original article. Market data is not financial advice.</p>
 </main>

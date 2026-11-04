@@ -65,7 +65,7 @@ function slimArticle(a, storyId) {
     topic: a.topic,
     sections: [],
     lean: leanBucket(a),
-    leanLabel: a.bias?.label || "Unrated",
+    leanLabel: a.source?.nonpolitical ? "Nonpolitical" : a.bias?.label || "Unrated",
     sentiment: a.sentiment?.compound ?? 0,
     tone: a.sentiment?.label || "neutral",
     loadedWords: a.loaded?.words || [],

@@ -52,6 +52,25 @@ Claude Desktop and claude.ai take the URL as a custom connector, ChatGPT takes i
 
 [Model Context Protocol docs](https://modelcontextprotocol.io), [JSON Feed spec](https://www.jsonfeed.org/version/1.1/) and [OpenAPI spec](https://spec.openapis.org/oas/v3.1.0)
 
+## Run it on your own servers
+
+Every piece of Parallax also runs without the app or the website, on your own machines or inside your own product. [docs/INTEGRATION.md](docs/INTEGRATION.md) is the full guide.
+
+```bash
+node bin/parallax.js news crypto --limit 10                 # headlines in the terminal
+node bin/parallax.js top politics                           # top stories with left, center and right coverage
+node bin/parallax.js serve --host 0.0.0.0 --port 8080       # your own /feeds, /api/v1 and /mcp
+node bin/parallax.js export --out ./public --every 10m      # static RSS and JSON for any static host
+node bin/parallax.js watch crypto --webhook <discord, slack or any url>
+node bin/parallax.js mcp                                    # local stdio MCP server for AI clients
+docker run -p 8080:8080 ghcr.io/ishaanman7898/parallax      # the headless server as a container
+```
+
+- **Pick the outlets and sections.** `--outlets coindesk,decrypt`, `--exclude`, `--sections crypto,latest`, or a JSON config (`parallax.config.example.json`) that also adds your own RSS feeds and named custom feeds such as `/feeds/custom/right-politics.rss`.
+- **Use it as a library.** `createParallax()` in `lib/index.js` gives Express or Connect middleware, a Fetch API handler for Next.js, Hono, Bun and Deno, and functions for news, stories, feeds, MCP and static export.
+- **Embed it.** `<script src="https://parallax.ishman.workers.dev/embed.js" data-section="crypto" async></script>` shows live headlines on any page.
+- **Take one module.** The feed parser, tone model, framing phrases, clustering and feed writers in `server/` each work alone.
+
 ## Getting started
 
 You need Node.js 18 or newer.
@@ -159,11 +178,16 @@ server/
   api.js        public JSON API, feeds, OpenAPI, llms.txt and the /mcp route
   formats.js    RSS 2.0, Atom and JSON Feed output
   mcp.js        MCP tools and JSON-RPC handling
+  config.js     outlets, extra feeds, sections and custom feeds for self hosted copies
+  public-http.js Node and Express glue for the public routes
+  export.js     static export of feeds and JSON
+  webhooks.js   new article pushes to Discord, Slack or JSON webhooks
   markets.js    Yahoo Finance and Fear and Greed
   stream.js     Yahoo Finance live price stream
 src/
   index.html    page shell and startup screen
   connect.html  setup for feeds, the API and AI agents
+  embed.js      headline widget for other websites
   styles.css    theme and layout
   live.js       API client, sample fallback, price stream and Hyperliquid
   app.js        routing, rendering, live prices and settings
@@ -171,6 +195,10 @@ src/
   data.js       sample data used without a server
 electron/       desktop main process, server process and preload bridge
 mcp/            stdio bridge for MCP clients that only run local commands
+bin/            the parallax CLI: news, top, serve, export, watch, mcp and more
+lib/            the library for using Parallax inside other apps
+docs/           INTEGRATION.md, the guide to self hosting and integrating
+Dockerfile      the headless server image
 scripts/        server launcher and news publisher
 worker/         Cloudflare Worker for the website
 test/           unit tests and saved feed fixtures

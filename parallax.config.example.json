@@ -1,0 +1,13 @@
+{
+  "outlets": ["coindesk", "decrypt", "theblock", "bitcoinmagazine", "bloomberg", "cnbc", "wsj", "ft"],
+  "exclude": [],
+  "extraSources": [
+    { "id": "cfblog", "name": "Cloudflare Blog", "feeds": ["https://blog.cloudflare.com/rss/"], "beat": "tech" }
+  ],
+  "sections": ["latest", "crypto", "markets", "business", "technology"],
+  "customFeeds": [
+    { "name": "crypto-policy", "section": "crypto", "q": "sec" },
+    { "name": "markets-bad-news", "section": "markets", "tone": "negative", "since": "24h" }
+  ],
+  "baseUrl": "https://news.example.com"
+}

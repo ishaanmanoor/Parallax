@@ -1,6 +1,6 @@
 {
   "name": "parallax",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "A perspective aware news reader with live feeds, sentiment and bias analysis, for the web and desktop",
   "main": "electron/main.js",
   "license": "MIT",
@@ -19,7 +19,9 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
-    "release": "electron-builder --win --publish always"
+    "release": "electron-builder --win --publish always",
+    "cli": "node bin/parallax.js",
+    "serve:headless": "node bin/parallax.js serve --host 0.0.0.0"
   },
   "build": {
     "appId": "com.parallax.news",
@@ -71,5 +73,9 @@
   "devDependencies": {
     "electron": "^33.2.1",
     "electron-builder": "^25.1.8"
+  },
+  "bin": {
+    "parallax": "bin/parallax.js",
+    "parallax-mcp": "mcp/stdio.js"
   }
 }
