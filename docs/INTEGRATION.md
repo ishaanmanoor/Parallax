@@ -22,7 +22,7 @@ Every option uses the same code as the live site, so the sections, filters, feed
 ## Install
 
 ```bash
-git clone https://github.com/ishaanman7898/Parallax.git
+git clone https://github.com/ishaanmanoor/Parallax.git
 cd Parallax
 npm ci --omit=dev        # just the runtime, no Electron
 node bin/parallax.js help
@@ -31,7 +31,7 @@ node bin/parallax.js help
 `npm link` puts `parallax` on your PATH. Inside another Node project you can depend on the repository directly. It installs only the runtime dependencies (`fast-xml-parser`, `vader-sentiment`, `ws` and `electron-updater`):
 
 ```bash
-npm install github:ishaanman7898/Parallax
+npm install github:ishaanmanoor/Parallax
 ```
 
 ```js
@@ -177,15 +177,15 @@ On Render, Railway, Fly.io, Heroku or similar, use `node bin/parallax.js serve -
 The image runs `parallax serve` on port 8080 with the cache and lean evidence in `/data`. It is published to the GitHub Container Registry on each release by `.github/workflows/docker.yml`, or you can build it yourself.
 
 ```bash
-docker run -p 8080:8080 ghcr.io/ishaanman7898/parallax
+docker run -p 8080:8080 ghcr.io/ishaanmanoor/parallax
 docker build -t parallax . && docker run -p 8080:8080 parallax
 ```
 
 Any CLI command works after the image name:
 
 ```bash
-docker run --rm ghcr.io/ishaanman7898/parallax news crypto --limit 5
-docker run -p 8080:8080 -v $PWD/parallax.config.json:/config.json ghcr.io/ishaanman7898/parallax \
+docker run --rm ghcr.io/ishaanmanoor/parallax news crypto --limit 5
+docker run -p 8080:8080 -v $PWD/parallax.config.json:/config.json ghcr.io/ishaanmanoor/parallax \
   serve --host 0.0.0.0 --config /config.json --data /data
 ```
 
@@ -193,7 +193,7 @@ docker run -p 8080:8080 -v $PWD/parallax.config.json:/config.json ghcr.io/ishaan
 # docker-compose.yml
 services:
   parallax:
-    image: ghcr.io/ishaanman7898/parallax
+    image: ghcr.io/ishaanmanoor/parallax
     command: serve --host 0.0.0.0 --config /config.json --data /data
     ports: ["8080:8080"]
     volumes:
@@ -201,7 +201,7 @@ services:
       - parallax-data:/data
     restart: unless-stopped
   crypto-to-discord:
-    image: ghcr.io/ishaanman7898/parallax
+    image: ghcr.io/ishaanmanoor/parallax
     command: watch crypto --webhook ${DISCORD_WEBHOOK} --remote http://parallax:8080
     restart: unless-stopped
 volumes:
@@ -257,7 +257,7 @@ jobs:
     environment: { name: github-pages }
     steps:
       - uses: actions/checkout@v4
-        with: { repository: ishaanman7898/Parallax, path: parallax }
+        with: { repository: ishaanmanoor/Parallax, path: parallax }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd parallax && npm ci --omit=dev

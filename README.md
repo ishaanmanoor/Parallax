@@ -4,7 +4,7 @@ Parallax is a news reader that shows how the same story is covered across the po
 
 **Website:** [parallax.ishman.workers.dev](https://parallax.ishman.workers.dev)
 
-**Download the Windows app:** [Get the latest Parallax installer](https://github.com/ishaanman7898/Parallax/releases/latest)
+**Download the Windows app:** [Get the latest Parallax installer](https://github.com/ishaanmanoor/Parallax/releases/latest)
 
 Lean and tone are automated estimates, not fact checks. Nothing here is financial advice.
 
@@ -63,7 +63,7 @@ node bin/parallax.js serve --host 0.0.0.0 --port 8080       # your own /feeds, /
 node bin/parallax.js export --out ./public --every 10m      # static RSS and JSON for any static host
 node bin/parallax.js watch crypto --webhook <discord, slack or any url>
 node bin/parallax.js mcp                                    # local stdio MCP server for AI clients
-docker run -p 8080:8080 ghcr.io/ishaanman7898/parallax      # the headless server as a container
+docker run -p 8080:8080 ghcr.io/ishaanmanoor/parallax      # the headless server as a container
 ```
 
 - **Pick the outlets and sections.** `--outlets coindesk,decrypt`, `--exclude`, `--sections crypto,latest`, or a JSON config (`parallax.config.example.json`) that also adds your own RSS feeds and named custom feeds such as `/feeds/custom/right-politics.rss`.

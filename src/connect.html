@@ -156,13 +156,13 @@ GET /api/v1/markets?crypto=BTC,ETH         indices, stocks, perps and Fear and G
 <pre><code>&lt;script src="https://parallax.ishman.workers.dev/embed.js" data-section="crypto" data-limit="8" data-theme="auto" async&gt;&lt;/script&gt;</code></pre>
 
   <h2>Run it on your own servers</h2>
-  <p>Every piece runs without the app: a terminal CLI, a headless feed server, a Docker image, static export for any static host, webhooks to Discord and Slack, a local stdio MCP server and a library with Express and Fetch handlers. You can pick the outlets and sections, add your own RSS feeds and define custom filtered feeds. The <a href="https://github.com/ishaanman7898/Parallax/blob/main/docs/INTEGRATION.md">integration guide</a> covers each one.</p>
-<pre><code>git clone https://github.com/ishaanman7898/Parallax.git &amp;&amp; cd Parallax &amp;&amp; npm ci --omit=dev
+  <p>Every piece runs without the app: a terminal CLI, a headless feed server, a Docker image, static export for any static host, webhooks to Discord and Slack, a local stdio MCP server and a library with Express and Fetch handlers. You can pick the outlets and sections, add your own RSS feeds and define custom filtered feeds. The <a href="https://github.com/ishaanmanoor/Parallax/blob/main/docs/INTEGRATION.md">integration guide</a> covers each one.</p>
+<pre><code>git clone https://github.com/ishaanmanoor/Parallax.git &amp;&amp; cd Parallax &amp;&amp; npm ci --omit=dev
 node bin/parallax.js news crypto
 node bin/parallax.js serve --host 0.0.0.0 --sections crypto,politics,latest
 node bin/parallax.js export --out ./public --every 10m
 node bin/parallax.js watch crypto --webhook https://discord.com/api/webhooks/...
-docker run -p 8080:8080 ghcr.io/ishaanman7898/parallax</code></pre>
+docker run -p 8080:8080 ghcr.io/ishaanmanoor/parallax</code></pre>
   <p>The local server (<code>npm run web</code>) and the desktop app serve the same endpoints on their own port, such as <code>http://127.0.0.1:5173/mcp</code>.</p>
 
   <p class="note">Lean ratings come from AllSides and Media Bias/Fact Check. Lean and tone are automated estimates, not fact checks. Headlines and summaries belong to their outlets and every item links back to the original article. Market data is not financial advice.</p>

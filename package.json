@@ -58,7 +58,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "ishaanman7898",
+        "owner": "ishaanmanoor",
         "repo": "Parallax",
         "releaseType": "release"
       }

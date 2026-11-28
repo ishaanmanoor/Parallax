@@ -747,7 +747,7 @@
         <section class="panel settings-block">
           <h2>Desktop app</h2>
           <p class="muted">The Windows app opens full screen, keeps live prices streaming and updates itself over the air from GitHub.</p>
-          <div class="btn-row"><a class="outline-btn" href="https://github.com/ishaanman7898/Parallax/releases/latest" target="_blank" rel="noopener noreferrer">Download for Windows</a></div>
+          <div class="btn-row"><a class="outline-btn" href="https://github.com/ishaanmanoor/Parallax/releases/latest" target="_blank" rel="noopener noreferrer">Download for Windows</a></div>
         </section>`;
     }
     const d = state.desktop;
@@ -842,7 +842,7 @@
           <h2>About</h2>
           <p class="muted">Parallax${version ? ` ${esc(version)}` : ""}. A perspective aware news reader. Open source under the MIT license.</p>
           <div class="btn-row">
-            <a class="outline-btn" href="https://github.com/ishaanman7898/Parallax" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="outline-btn" href="https://github.com/ishaanmanoor/Parallax" target="_blank" rel="noopener noreferrer">GitHub</a>
             <a class="outline-btn" href="#/bias">How ratings work</a>
             <button class="outline-btn danger" data-action="reset-display">Reset display settings</button>
           </div>
