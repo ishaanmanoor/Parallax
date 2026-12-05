@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/ishaanmanoor/Parallax/security/advisories/new
+    about: Report vulnerabilities privately, not in a public issue.
+  - name: How bias is measured
+    url: https://parallax.ishman.workers.dev/#/bias
+    about: Read the method before reporting a score.

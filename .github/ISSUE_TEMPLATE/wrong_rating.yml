@@ -1,0 +1,24 @@
+name: Wrong lean or tone
+description: An outlet rating, lean estimate or tone score looks wrong
+labels: [analysis]
+body:
+  - type: input
+    id: headline
+    attributes:
+      label: Headline and outlet
+    validations:
+      required: true
+  - type: input
+    id: score
+    attributes:
+      label: Score you saw
+      placeholder: "Lean right, tone −0.62"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it looks wrong
+      description: For an outlet rating, link the current AllSides or Media Bias/Fact Check page.
+    validations:
+      required: true

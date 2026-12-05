@@ -12,8 +12,8 @@ Keep `src` free of a build step so it can still be hosted as plain static files.
 
 Changes to outlet ratings in `server/sources.js` should cite the published rating they follow. Changes to the phrase lists in `server/bias.js` should add phrases that are clearly coded to one side, with a test that shows the match. Add a saved feed to `test/fixtures` when you add a new feed format.
 
-Commit messages should be a single line.
+Commit messages should be a single line. User facing changes get a line in [CHANGELOG.md](CHANGELOG.md) under the next version.
 
 ## Reporting issues
 
-Open a GitHub issue with steps to reproduce, the platform you were on and whether it happened on the web, the desktop app or both. For a wrong lean or tone score, include the headline and the score you saw.
+Open a GitHub issue using the bug report or wrong rating template, with steps to reproduce, the platform you were on and whether it happened on the web, the desktop app or both. For a wrong lean or tone score, include the headline and the score you saw. Report security problems privately as described in [SECURITY.md](SECURITY.md).

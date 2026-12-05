@@ -707,6 +707,92 @@
       ${explainer}`;
   }
 
+  // ---------- about ----------
+  const REPO = "https://github.com/ishaanmanoor/Parallax";
+  const SITE = "https://parallax.ishman.workers.dev";
+
+  function about() {
+    const n = state.news && !state.news.sample ? state.news : null;
+    const sources = n?.sources || [];
+    const outlets = sources.length || state.info?.sources || 144;
+    const regions = sources.length ? new Set(sources.map((s) => s.region)).size : 10;
+    const version = state.desktop?.version || state.info?.version;
+    const ext = (href, text, cls = "outline-btn") => `<a class="${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+    const stat = (value, label) => `<div class="about-stat"><b>${value}</b><span>${label}</span></div>`;
+    const step = (num, title, body) => `<li class="panel about-step"><span class="about-num">${num}</span><h3>${title}</h3><p>${body}</p></li>`;
+    const card = (title, body, link) => `<div class="panel about-card"><h3>${title}</h3><p>${body}</p>${link}</div>`;
+    app.innerHTML = `
+      <div class="about">
+        <section class="about-hero">
+          <img class="about-logo" src="assets/icon.svg" alt="" width="96" height="96">
+          <p class="eyebrow">About Parallax</p>
+          <h1>Every side of the story, in one place.</h1>
+          <p class="about-lede">Parallax reads live headlines from ${outlets} outlets around the world, groups the articles that cover the same event, and lays them side by side from left to right. You see what each side chose to lead with, which words it used and what it left out.</p>
+          <div class="btn-row center">
+            <a class="filled-btn" href="#/">Read top stories</a>
+            ${ext(`${REPO}/releases/latest`, "Download for Windows")}
+            ${ext(`${SITE}/connect.html`, "Connect an AI agent")}
+          </div>
+        </section>
+
+        <div class="about-stats">
+          ${stat(outlets, "outlets")}
+          ${stat(regions, "regions")}
+          ${stat(14, "news sections")}
+          ${n ? stat(n.articleCount.toLocaleString(), "articles right now") : stat("Free", "no ads or accounts")}
+        </div>
+
+        <section class="about-section">
+          <h2>Why it exists</h2>
+          <div class="prose">
+            <p>A parallax is the way an object seems to shift when you look at it from two places. News works the same way. Two accurate reports of one event can leave readers with very different pictures, depending on which fact goes first, whose quote gets the most space and which words describe a policy.</p>
+            <p>Most news apps pick one view for you, or learn to show you more of what you already agree with. Parallax does the opposite. It puts the views next to each other, labels where each one comes from and flags the stories one side is not covering at all.</p>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h2>How it works</h2>
+          <ol class="about-steps">
+            ${step(1, "Gather", `Every few minutes the server reads the RSS feeds of ${outlets} outlets, from NPR and Fox News to the BBC, Al Jazeera, The Times of India and CoinDesk.`)}
+            ${step(2, "Group", "Headlines and summaries are compared with TF-IDF cosine similarity, so articles about the same event join one story, ranked by how many outlets cover it.")}
+            ${step(3, "Score", "Each article gets a lean from its outlet’s published rating, adjusted by about 150 partisan framing phrases, plus a tone score from −1 to +1 and a list of loaded words.")}
+            ${step(4, "Compare", "Open any story to see left, center and right coverage in columns, the framing each side used and a blindspot flag when one side is missing.")}
+          </ol>
+          <p class="small method-note">The full method, every outlet’s rating and who rated it are on <a href="#/bias">Understanding bias</a>.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>What it stands for</h2>
+          <div class="about-grid">
+            ${card("Estimates, not verdicts", "Lean and tone are automated estimates of framing. They are not fact checks, and a label never says whether a story is true.", `<a class="text-link" href="#/bias">Read the method ›</a>`)}
+            ${card("Private by default", "Your reading profile stays in your browser or on your computer. There are no accounts, no ads and no tracking.", `<a class="text-link" href="#/settings">See your profile ›</a>`)}
+            ${card("Free and keyless", "Every source, feed and API is free and needs no key, so anyone can run their own copy without signing up for anything.", ext(`${REPO}/blob/main/docs/INTEGRATION.md`, "Self hosting guide ›", "text-link"))}
+            ${card("Open source", "The whole app, from feed parsing to the bias model, is MIT licensed. Every rating cites the service it came from.", ext(REPO, "View the code ›", "text-link"))}
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h2>Use it anywhere</h2>
+          <div class="about-grid">
+            ${card("On the web", "The full reader with live news and markets, no install needed.", ext(SITE, "parallax.ishman.workers.dev ›", "text-link"))}
+            ${card("On your desktop", "A Windows app that opens full screen, streams prices and updates itself from GitHub.", ext(`${REPO}/releases/latest`, "Download the installer ›", "text-link"))}
+            ${card("In your AI tools", "An MCP server, RSS, Atom and JSON feeds and a JSON API, sorted into sections and free to use.", ext(`${SITE}/connect.html`, "Connect a client ›", "text-link"))}
+            ${card("On your servers", "A CLI, a headless feed server, a Docker image, static export, webhooks and an embed widget.", ext(`${REPO}/blob/main/docs/INTEGRATION.md`, "Integration guide ›", "text-link"))}
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h2>Credits</h2>
+          <div class="prose">
+            <p>Outlet ratings come from the <a href="https://www.allsides.com/media-bias/ratings" target="_blank" rel="noopener noreferrer">AllSides Media Bias Chart</a> and <a href="https://mediabiasfactcheck.com" target="_blank" rel="noopener noreferrer">Media Bias/Fact Check</a>. Tone uses <a href="https://github.com/cjhutto/vaderSentiment" target="_blank" rel="noopener noreferrer">VADER</a>, and the framing phrase approach follows Gentzkow and Shapiro’s research on media slant. Market data comes from Yahoo Finance, Hyperliquid and alternative.me, and outlet logos from Twenty. Headlines belong to their publishers, and every article links back to the original.</p>
+            <p>Parallax is built by Ishaan Manoor. Found a wrong rating or a bug? <a href="${REPO}/issues" target="_blank" rel="noopener noreferrer">Open an issue on GitHub</a>.</p>
+          </div>
+        </section>
+
+        <p class="about-foot">Parallax${version ? ` ${esc(version)}` : ""} · MIT license · Not financial advice</p>
+      </div>`;
+  }
+
   // ---------- settings ----------
   const choiceChips = (action, current, options) => `<div class="chips">${options.map(([v, label]) => chip(action, v, label, String(current) === String(v))).join("")}</div>`;
   const switchRow = (title, sub, action, value, on) => `
@@ -842,6 +928,7 @@
           <h2>About</h2>
           <p class="muted">Parallax${version ? ` ${esc(version)}` : ""}. A perspective aware news reader. Open source under the MIT license.</p>
           <div class="btn-row">
+            <a class="outline-btn" href="#/about">About Parallax</a>
             <a class="outline-btn" href="https://github.com/ishaanmanoor/Parallax" target="_blank" rel="noopener noreferrer">GitHub</a>
             <a class="outline-btn" href="#/bias">How ratings work</a>
             <button class="outline-btn danger" data-action="reset-display">Reset display settings</button>
@@ -863,6 +950,7 @@
     world,
     markets,
     bias,
+    about,
     settings,
     topic: (t) => listPage(esc(t), clusters().filter((c) => c.topic === t)),
     region: (r) => listPage(r === "US" ? "U.S." : esc(r), clusters().filter((c) => (c.regions || []).includes(r))),
@@ -882,6 +970,7 @@
   function renderRoute() {
     const [name, param] = parseHash();
     const active = name === "topic" ? `topic/${param}` : name || "home";
+    app.dataset.page = name || "home";
     document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.route === active ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     const input = document.getElementById("search");
     if (name !== "search" && document.activeElement !== input) input.value = "";

@@ -1,10 +1,27 @@
 {
   "name": "parallax",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "A perspective aware news reader with live feeds, sentiment and bias analysis, for the web and desktop",
   "main": "electron/main.js",
   "license": "MIT",
   "author": "Ishaan Manoor",
+  "homepage": "https://parallax.ishman.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ishaanmanoor/Parallax.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ishaanmanoor/Parallax/issues"
+  },
+  "keywords": [
+    "news",
+    "media-bias",
+    "sentiment",
+    "rss",
+    "mcp",
+    "electron",
+    "news-aggregator"
+  ],
   "engines": {
     "node": ">=18"
   },
