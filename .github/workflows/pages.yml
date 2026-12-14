@@ -1,4 +1,4 @@
-# Deploys the landing page in pages/ to GitHub Pages: https://ishaanmanoor.github.io/Parallax/
+# Publishes pages/ to https://ishaanmanoor.github.io/Parallax/, which redirects to https://parallax.ishman.workers.dev/
 name: Pages
 
 on:
@@ -24,7 +24,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: cp src/assets/icon.svg pages/
+      - run: cp pages/index.html pages/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
