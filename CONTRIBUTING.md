@@ -14,6 +14,34 @@ Changes to outlet ratings in `server/sources.js` should cite the published ratin
 
 Commit messages should be a single line. User facing changes get a line in [CHANGELOG.md](CHANGELOG.md) under the next version.
 
+## Branches and pull requests
+
+Only the owner can push to this repository, so work from a fork. Branch from the latest `main` as `type/short-name`, in lower case with hyphens:
+
+| Type | For |
+| --- | --- |
+| `feature/` | Something new people can use |
+| `fix/` | A bug |
+| `docs/` | Docs only |
+| `chore/` | Tooling, CI, dependencies, refactors nobody sees |
+
+Open a pull request against `main` and fill in the template. The `test` check should pass. Merging to `main` deploys the
+website, so the owner merges.
+
+## AI tools
+
+AI coding tools are welcome. A person is responsible for every change and reads it before it is merged. When a tool
+wrote most of a pull request, say so in one line of the description.
+
+## Repository settings (owner)
+
+The rulesets are kept in [.github/rulesets/](.github/rulesets). Change the file first, then apply it.
+`gh api repos/ishaanmanoor/Parallax/rulesets` lists the ids:
+
+```sh
+gh api -X PUT repos/ishaanmanoor/Parallax/rulesets/<id> --input .github/rulesets/main.json
+```
+
 ## Reporting issues
 
 Open a GitHub issue using the bug report or wrong rating template, with steps to reproduce, the platform you were on and whether it happened on the web, the desktop app or both. For a wrong lean or tone score, include the headline and the score you saw. Report security problems privately as described in [SECURITY.md](SECURITY.md).
