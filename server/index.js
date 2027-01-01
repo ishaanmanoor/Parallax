@@ -15,7 +15,8 @@ const TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
-  ".json": "application/json"
+  ".json": "application/json",
+  ".webmanifest": "application/manifest+json"
 };
 
 // Settings saved as a file in the data folder (the desktop app's user data folder), so they

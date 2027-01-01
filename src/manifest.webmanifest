@@ -1,0 +1,14 @@
+{
+  "name": "Parallax",
+  "short_name": "Parallax",
+  "description": "Every side of the story: grouped coverage compared across the political spectrum.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "assets/icon.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}
