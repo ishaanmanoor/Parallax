@@ -47,6 +47,16 @@
     <form class="searchbar" id="search-form" role="search">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="search" type="search" placeholder="Search headlines, outlets and topics" aria-label="Search headlines" autocomplete="off">
+      <button type="button" class="search-more" aria-label="Advanced search" aria-expanded="false" aria-controls="search-panel">▾</button>
+    </form>
+    <form class="card-menu search-panel" id="search-panel" popover="auto" aria-label="Advanced search">
+      <label>Exact phrase<input name="phrase"></label>
+      <label>Has words<input name="words"></label>
+      <label>Exclude words<input name="not"></label>
+      <label>Source<input name="source" list="source-names"></label>
+      <datalist id="source-names"></datalist>
+      <label>Date<select name="when"><option value="">Any time</option><option value="1h">Past hour</option><option value="1d">Past 24 hours</option><option value="7d">Past week</option></select></label>
+      <div class="chips"><button type="reset" class="chip">Clear</button><button class="filled-btn">Search</button></div>
     </form>
     <div class="top-actions">
       <a class="icon-btn" href="#/about" aria-label="About Parallax" title="About Parallax">
@@ -105,6 +115,7 @@
   <script src="data.js"></script>
   <script src="live.js"></script>
   <script src="ui.js"></script>
+  <script src="search.js"></script>
   <script src="lightfall.js"></script>
   <script src="app.js"></script>
 </body>

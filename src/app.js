@@ -1,6 +1,7 @@
 (function () {
   const { loadNews, loadMarkets, loadProgress, loadInfo, loadPrefs, savePrefs, openStream, hyperliquid } = window.ParallaxData;
   const Prefs = window.ParallaxPrefs;
+  const Search = window.ParallaxSearch;
   const { esc, compact, fmt, pct, signed, dir, plural, side, sourceSide, toneClass, ago, icons, sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, sourceHref, menuButton, safeUrl, feedItem } = window.ParallaxUI;
   const app = document.getElementById("app");
   const desktop = window.parallaxDesktop || null;
@@ -18,7 +19,7 @@
   const state = {
     news: null, markets: null, articles: [], byId: new Map(), coins: [], coinMap: new Map(), candles: new Map(),
     radarSlide: 0, topicSlide: {}, chart: null, chartHover: false,
-    pulse: "spx", asideSide: "all", side: "all", region: "All", pageN: 1,
+    pulse: "spx", storySort: "side", subtopic: null, asideSide: "all", side: "all", region: "All", pageN: 1,
     info: null, desktop: null, update: null, toastFor: null
   };
   const TICKER_COINS = ["BTC", "ETH", "SOL", "HYPE", "XRP", "DOGE"];
@@ -537,18 +538,30 @@
       ${moreButton(24 * state.pageN, state.articles.length)}`;
   }
 
-  function listPage(title, list, sub = "", action = "") {
+  function listPage(title, list, sub = "", action = "", below = "") {
     app.innerHTML = `
       <div class="page-head"><div><h1>${title}</h1>${sub ? `<p class="section-sub">${sub}</p>` : ""}</div>${action}</div>
+      ${below}
       ${clusterList(list)}
       ${explainer}`;
   }
 
   function search(q) {
-    const needle = q.toLowerCase();
-    const hits = clusters().filter((c) => c.articles.some((a) => (a.title + " " + a.summary + " " + a.source.name).toLowerCase().includes(needle)));
+    const parsed = Search.parse(q);
+    const hits = clusters().filter((c) => c.articles.some((a) => Search.matches(parsed, a)));
     const saved = profile.searches.includes(q);
     listPage(`Results for “${esc(q)}”`, hits, plural(hits.length, "story"), `<button class="chip" data-action="toggle-search" data-value="${esc(q)}" aria-pressed="${saved}">${saved ? "★ Search saved" : "☆ Save search"}</button>`);
+  }
+
+  function topic(name) {
+    const all = clusters().filter((c) => c.topic === name);
+    const subs = Search.subtopics(all, name);
+    const pick = state.subtopic?.topic === name && subs.includes(state.subtopic.word) ? state.subtopic.word : "";
+    const word = new RegExp(`(^|[^\\p{L}])${pick}($|[^\\p{L}])`, "u");
+    const list = pick ? all.filter((c) => c.articles.some((a) => word.test(a.title))) : all;
+    const chipFor = (value, text) => `<button class="chip" data-action="subtopic" data-value="${esc(value)}" aria-pressed="${pick === value}">${esc(text)}</button>`;
+    const chips = subs.length ? `<div class="chips subtopics">${chipFor("", "Latest")}${subs.map((s) => chipFor(s, s)).join("")}</div>` : "";
+    listPage(esc(name), list, "", followButton("topic:" + name), chips);
   }
 
   function source(name) {
@@ -626,6 +639,11 @@
         <a class="back" href="#/">← Back to top stories</a>
         <div class="muted small">${esc(c.topic)} · ${plural(c.sourceCount, "source")} · ${plural(c.articles.length, "article")}</div>
         <h1>${esc(c.title)}</h1>
+        <div class="chips story-tools">
+          <button class="chip" data-action="story-sort" data-value="side" aria-pressed="${state.storySort === "side"}">By side</button>
+          <button class="chip" data-action="story-sort" data-value="newest" aria-pressed="${state.storySort === "newest"}">Newest first</button>
+          <button class="chip" data-share="${esc(c.title)}">Share</button>
+        </div>
         <p class="dek">${esc(c.summary)}</p>
         ${c.image ? media(c.image, c.topic, "lead-media story-media", c.articles[0].source.name) : ""}
         <div class="analysis">
@@ -647,8 +665,9 @@
             <p class="small">Average of article estimates, from left (−1) to right (+1).</p>`}
           </div>
         </div>
-        ${groups.left.length + groups.center.length + groups.right.length ? `<div class="sides">${column("left", "Left")}${column("center", "Center")}${column("right", "Right")}</div>` : ""}
-        ${groups.unrated.length ? `<section class="unrated-block">
+        ${state.storySort === "newest" ? `<div class="unrated-grid story-newest">${[...c.articles].sort(byNewest).map(articleRow).join("")}</div>` : ""}
+        ${state.storySort === "side" && groups.left.length + groups.center.length + groups.right.length ? `<div class="sides">${column("left", "Left")}${column("center", "Center")}${column("right", "Right")}</div>` : ""}
+        ${state.storySort === "side" && groups.unrated.length ? `<section class="unrated-block">
           <h2 class="side-head side-unrated">Unrated and nonpolitical outlets <span>${groups.unrated.length}</span></h2>
           <div class="unrated-grid">${groups.unrated.map(articleRow).join("")}</div>
         </section>` : ""}
@@ -1120,7 +1139,7 @@
     bias,
     about,
     settings,
-    topic: (t) => listPage(esc(t), clusters().filter((c) => c.topic === t), "", followButton("topic:" + t)),
+    topic,
     region: (r) => listPage(r === "US" ? "U.S." : esc(r), clusters().filter((c) => (c.regions || []).includes(r)), "", followButton("region:" + r)),
     search,
     story
@@ -1176,6 +1195,8 @@
     },
     "toggle-symbol": (v) => (Prefs.toggle(profile, "tickerOff", v), saveProfile(), (tickerKeys = ""), renderTicker()),
     "export-data": exportData,
+    "story-sort": (v) => (state.storySort = v),
+    subtopic: (v) => ((state.subtopic = { topic: parseHash()[1], word: v }), (state.pageN = 1)),
     "toggle-search": (v) => (Prefs.toggle(profile, "searches", v), saveProfile()),
     "toggle-hidden": (v) => (Prefs.toggle(profile, "hidden", v), refilter(), saveProfile()),
     "toggle-muted": (v) => (Prefs.toggle(profile, "muted", v), refilter(), saveProfile()),
@@ -1388,6 +1409,27 @@
     }, 250);
   });
   document.getElementById("search-form").addEventListener("submit", (e) => e.preventDefault());
+
+  const panel = document.getElementById("search-panel");
+  const panelButton = document.querySelector(".search-more");
+  panelButton.addEventListener("click", () => {
+    const names = (state.news?.sources || []).map((s) => s.name).sort();
+    document.getElementById("source-names").innerHTML = names.map((n) => `<option value="${esc(n)}">`).join("");
+    panel.togglePopover();
+  });
+  panel.addEventListener("toggle", (e) => panelButton.setAttribute("aria-expanded", e.newState === "open"));
+  panel.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = Search.build(Object.fromEntries(new FormData(panel)));
+    panel.hidePopover();
+    if (!q) return;
+    searchInput.value = q;
+    location.hash = `#/search/${encodeURIComponent(q)}`;
+  });
+  document.addEventListener("click", (e) => {
+    const title = e.target.closest("[data-share]")?.dataset.share;
+    if (title) share(title, location.href);
+  });
 
   window.addEventListener("hashchange", () => {
     state.pageN = 1;
