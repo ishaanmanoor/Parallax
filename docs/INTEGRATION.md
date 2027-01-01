@@ -40,7 +40,7 @@ npm ci --omit=dev        # just the runtime, no Electron
 node bin/parallax.js help
 ```
 
-A local website can also take feeds from its Settings page: run `parallax serve --site --data ./parallax-data`. This is only offered while the server listens on this machine (127.0.0.1), because the server fetches any address entered there.
+A local website can also take feeds from its Settings page: run `parallax serve --site --data ./parallax-data --own-feeds`. The server fetches any address entered there, so it then answers this computer only. It needs 127.0.0.1 and no `baseUrl`. Never put it behind a reverse proxy.
 
 ## The CLI
 

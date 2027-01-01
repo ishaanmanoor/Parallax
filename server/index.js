@@ -5,7 +5,7 @@ const { createNewsService } = require("./news");
 const { createMarketsService, SYMBOLS } = require("./markets");
 const { createQuoteStream } = require("./stream");
 const { SOURCES } = require("./sources");
-const { ownFeeds } = require("./own-feeds");
+const { ownFeeds, isLocalRequest } = require("./own-feeds");
 const { publicHandler, packer, PUBLIC } = require("./public-http");
 const { version } = require("../package.json");
 
@@ -105,6 +105,7 @@ function createServer(options = {}) {
 
   return http.createServer(async (req, res) => {
     const pathname = req.url.split("?")[0];
+    if (feeds && !isLocalRequest(req)) return sendJson(res, 403, { error: "Only available on this computer" });
     if (PUBLIC.test(pathname) || pathname === "/feeds") return publicRoutes(req, res);
     // Headless mode serves only the public API, feeds and MCP, with no website or app API.
     if (options.headless) {

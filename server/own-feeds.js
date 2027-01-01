@@ -8,6 +8,20 @@ const { checkSource } = require("./config");
 
 const MAX_FEEDS = 20;
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
+const PROXY_HEADERS = ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-real-ip", "via"];
+
+// With own feeds on, the whole server answers this computer only. The Host check stops DNS
+// rebinding, the Origin check stops other websites reading the CORS open routes, and the
+// header check catches a reverse proxy putting the server online.
+function isLocalRequest({ headers }) {
+  if (!LOCAL_HOST.test(headers.host || "") || PROXY_HEADERS.some((h) => h in headers)) return false;
+  if (!headers.origin) return true;
+  try {
+    return LOCAL_HOST.test(new URL(headers.origin).host);
+  } catch {
+    return false;
+  }
+}
 
 // Validates [{ name, url, lean }] and returns the matching sources.
 function toSources(feeds, base) {
@@ -18,7 +32,7 @@ function toSources(feeds, base) {
     if (names.has(name.toLowerCase())) throw new Error(`There is already a source called ${name}`);
     names.add(name.toLowerCase());
     const id = "own-" + crypto.createHash("sha1").update(String(f?.url)).digest("hex").slice(0, 12);
-    return checkSource({ id, name, feeds: [f?.url], lean: f?.lean ?? null }, i);
+    return { ...checkSource({ id, name, feeds: [f?.url], lean: f?.lean ?? null }, i), own: true };
   });
 }
 
@@ -39,8 +53,6 @@ function ownFeeds({ dataDir, base, getNews }) {
   };
 
   return (req, res) => {
-    // A page that rebinds its own domain to this machine still sends that domain as Host.
-    if (!LOCAL_HOST.test(req.headers.host || "")) return send(res, 403, { error: "Only available on this computer" });
     if (req.method === "GET") return send(res, 200, { feeds });
     // Browsers preflight a JSON PUT, so other sites cannot send one.
     if (req.method !== "PUT" || !/^application\/json/.test(req.headers["content-type"] || "")) return res.writeHead(405).end();
@@ -72,4 +84,4 @@ function ownFeeds({ dataDir, base, getNews }) {
   };
 }
 
-module.exports = { ownFeeds, toSources };
+module.exports = { ownFeeds, toSources, isLocalRequest };

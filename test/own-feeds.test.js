@@ -4,7 +4,7 @@ const fs = require("fs");
 const http = require("http");
 const os = require("os");
 const path = require("path");
-const { createNewsService } = require("../server/news");
+const { createNewsService, fetchText } = require("../server/news");
 const { createServer } = require("../server");
 
 const XML = `<?xml version="1.0"?><rss version="2.0"><channel><item><title>Harbour bridge reopens after repairs</title><link>https://feeds.example.com/a</link><pubDate>${new Date().toUTCString()}</pubDate></item></channel></rss>`;
@@ -39,6 +39,32 @@ test("bad feed addresses and foreign host names are refused", () =>
     const status = await new Promise((r) => http.get(base + "/api/feeds", { headers: { host: "attacker.example" } }, (res) => r(res.statusCode)));
     assert.equal(status, 403);
   }));
+
+test("other websites and reverse proxies are refused on every route", () =>
+  withServer({ desktop: true }, async (base) => {
+    const status = (headers, route) => new Promise((r) => http.get(base + route, { headers }, (res) => (res.resume(), r(res.statusCode))));
+    for (const route of ["/api/news", "/api/v1/articles", "/feeds"]) {
+      assert.equal(await status({ origin: "https://attacker.example" }, route), 403, route);
+      assert.equal(await status({ "x-forwarded-for": "203.0.113.9" }, route), 403, route);
+    }
+    assert.equal(await status({ origin: "http://localhost:3000" }, "/api/news"), 200);
+  }));
+
+test("an added feed cannot redirect the server to another private host", async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === "/away") return res.writeHead(302, { location: "http://192.168.0.1/admin" }).end();
+    if (req.url === "/near") return res.writeHead(302, { location: "/feed" }).end();
+    res.end(XML);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    assert.equal(await fetchText(base + "/near", { own: true }), XML);
+    await assert.rejects(fetchText(base + "/away", { own: true }), /blocked redirect/);
+  } finally {
+    server.close();
+  }
+});
 
 test("a server that is not local has no feed endpoint", () =>
   withServer({}, async (base) => {

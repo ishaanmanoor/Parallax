@@ -8,7 +8,7 @@ const { analyzeBias, leanLabel, LEFT, RIGHT } = require("./bias");
 const { classify } = require("./topics");
 const { clusterArticles } = require("./cluster");
 const { createLeanModel } = require("./lean-model");
-const { createImageFinder } = require("./images");
+const { createImageFinder, isPublicUrl } = require("./images");
 
 const TTL = 5 * 60 * 1000;
 const MAX_AGE = 72 * 36e5;
@@ -19,8 +19,19 @@ const CONCURRENCY = 16;
 const IMAGE_WAIT = 2500;
 const UA = "Mozilla/5.0 (compatible; ParallaxReader/2.0)";
 
-async function fetchText(url) {
-  const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml, */*" }, signal: AbortSignal.timeout(12000) });
+// Feeds a reader added may name a private host themselves, but a redirect from there may only
+// stay on that host or go to a public one, so a third party cannot aim it at the local network.
+async function fetchText(link, source) {
+  const typed = new URL(link).host;
+  const options = { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml, */*" }, signal: AbortSignal.timeout(12000), redirect: source?.own ? "manual" : "follow" };
+  let url = link;
+  let res = await fetch(url, options);
+  for (let hops = 0; source?.own && res.status >= 300 && res.status < 400 && res.headers.get("location"); hops++) {
+    url = new URL(res.headers.get("location"), url).href;
+    if (hops > 4 || (new URL(url).host !== typed && !isPublicUrl(url))) throw new Error("blocked redirect");
+    res.body?.cancel().catch(() => {});
+    res = await fetch(url, options);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 }
@@ -83,7 +94,7 @@ async function buildNews(fetcher, now = Date.now(), { images = null, leanModel =
     source.feeds.map((url) => async () => {
       const t = tally.get(source.id);
       try {
-        const items = parseFeed(await fetcher(url))
+        const items = parseFeed(await fetcher(url, source))
           .filter((i) => !i.published || now - Date.parse(i.published) < MAX_AGE)
           .slice(0, PER_FEED);
         for (const item of items) {
