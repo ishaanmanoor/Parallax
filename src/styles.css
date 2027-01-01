@@ -580,3 +580,16 @@ a.chip { display: inline-flex; align-items: center; }
 .keys-help dt { width: 150px; flex: none; }
 .keys-help dd { margin: 0; color: var(--muted); }
 kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }
+
+/* ---------- advanced search, story tools and subtopics ---------- */
+.search-more { flex: none; border: 0; background: transparent; color: inherit; font-size: 14px; cursor: pointer; padding: 8px; }
+.search-panel:popover-open { display: grid; gap: 12px; }
+.search-panel { top: 72px; left: 0; right: 0; margin: 0 auto; width: min(520px, calc(100vw - 32px)); max-width: none; padding: 20px; }
+.search-panel label { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.search-panel input, .search-panel select { min-height: 36px; padding: 0 10px; border: 1px solid var(--outline); border-radius: 8px; background: var(--raised); color: var(--text); font: inherit; }
+.search-panel .chips { justify-content: flex-end; }
+.search-panel .chips button { width: auto; display: inline-flex; align-items: center; text-align: center; }
+.search-panel .filled-btn { background: var(--accent); color: var(--on-accent); min-height: 40px; }
+.search-panel .filled-btn:hover { background: var(--accent); filter: brightness(1.08); }
+.story-tools { margin: 0 0 16px; }
+.subtopics { margin-bottom: 16px; }

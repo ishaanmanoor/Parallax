@@ -4,6 +4,8 @@ Every release of Parallax, newest first. Desktop installers for each version are
 
 ## Unreleased
 
+- Advanced search by exact phrase, excluded words, source and age.
+- Sort a story by side or newest first and share it, and narrow topic pages with subtopic chips.
 - Hide and reorder home sections, sidebar cards and section tabs, and pick which symbols the ticker shows.
 - Export and import your settings, and use keyboard shortcuts (press ? for the list).
 - A menu on every headline: save, share, go to the source, follow or hide it, and ask for more or fewer like it.
