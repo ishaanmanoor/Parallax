@@ -603,3 +603,6 @@ kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-radius: 
 .weather > span:last-child { display: flex; flex-direction: column; }
 .weather-icon { font-size: 30px; }
 .weather-temp { font-size: 26px; }
+
+/* A hidden coverage tooltip near the edge must not make narrow screens scroll sideways. */
+#app { overflow-x: clip; }
