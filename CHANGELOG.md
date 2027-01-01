@@ -2,7 +2,7 @@
 
 Every release of Parallax, newest first. Desktop installers for each version are on [GitHub Releases](https://github.com/ishaanmanoor/Parallax/releases).
 
-## Unreleased
+## 2.7.0 · 2027-01-01
 
 - Add your own RSS or Atom feeds from Settings in the desktop app or a local server.
 - The CLI, server and library are packaged for npm as `parallax-news`.
