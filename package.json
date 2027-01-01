@@ -29,6 +29,8 @@
     "web": "node scripts/serve.js",
     "web:offline": "node scripts/serve.js --offline",
     "deploy:web": "npx wrangler@4 deploy",
+    "pack:npm": "node scripts/npm-package.js",
+    "publish:npm": "node scripts/npm-package.js && npm publish ./dist-npm",
     "publish:news": "node scripts/publish-news.js",
     "start": "electron .",
     "test": "node --test",
