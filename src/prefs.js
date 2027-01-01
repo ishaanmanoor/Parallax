@@ -9,6 +9,14 @@
   const REGIONS = ["US", "UK", "Europe", "Canada", "Asia-Pacific", "South Asia", "Middle East", "Africa", "Latin America"];
   const START_PAGES = ["home", "foryou", "latest", "world", "markets"];
   const DEFAULT_TOPICS = ["region:US", "topic:World", "topic:Markets"];
+  // The choices behind each appearance setting. The first of each is the default.
+  const LOOK = {
+    theme: ["dark", "light", "system"],
+    accent: ["blue", "purple", "green", "orange", "pink"],
+    font: ["roboto", "system", "serif"],
+    density: ["comfortable", "compact"]
+  };
+  const DISPLAY_KEYS = ["barStyle", "textSize", "ticker", "thumbs", "splash", "startPage", "showTone", "showCoverage", "showLean", ...Object.keys(LOOK)];
   const STOP = new Set(
     "about after again also amid back been before being could does down during from have here into just keep last like made make many more most much must news next only other over said says should some still than that their them then there these they this those through under until upon very want were what when where which while will with would year years your".split(" ")
   );
@@ -23,6 +31,13 @@
     thumbs: true,
     splash: true,
     startPage: "home",
+    theme: LOOK.theme[0],
+    accent: LOOK.accent[0],
+    font: LOOK.font[0],
+    density: LOOK.density[0],
+    showTone: true,
+    showCoverage: true,
+    showLean: true,
     seed: Math.floor(Math.random() * 2 ** 31),
     reads: 0,
     weights: { topic: {}, source: {}, word: {} },
@@ -141,10 +156,22 @@
   // Restores display settings to their defaults but keeps topics and reading history.
   function resetDisplay(p) {
     const base = fresh();
-    for (const k of ["barStyle", "textSize", "ticker", "thumbs", "splash", "startPage"]) p[k] = base[k];
+    for (const k of DISPLAY_KEYS) p[k] = base[k];
   }
 
-  const api = { TOPICS, REGIONS, START_PAGES, DEFAULT_TOPICS, fresh, normalize, resetDisplay, load, save, keywords, rand, recordRead, rank, forYou, insights, toggleTopic, resetHistory, topicLabel, topicMatches };
+  // Reflects the appearance settings on <html>, where the stylesheet picks them up.
+  function applyLook(p, el = root.document?.documentElement) {
+    if (!el) return;
+    for (const [key, choices] of Object.entries(LOOK)) el.dataset[key] = choices.includes(p[key]) ? p[key] : choices[0];
+    el.dataset.text = p.textSize;
+    el.dataset.no = [["tone", p.showTone], ["coverage", p.showCoverage], ["lean", p.showLean]].filter(([, on]) => !on).map(([k]) => k).join(" ");
+  }
+
+  const api = { TOPICS, REGIONS, LOOK, applyLook, START_PAGES, DEFAULT_TOPICS, fresh, normalize, resetDisplay, load, save, keywords, rand, recordRead, rank, forYou, insights, toggleTopic, resetHistory, topicLabel, topicMatches };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.ParallaxPrefs = api;
+  else {
+    root.ParallaxPrefs = api;
+    // Loaded in <head>, so the saved look is in place before anything is painted.
+    applyLook(load());
+  }
 })(typeof window !== "undefined" ? window : globalThis);

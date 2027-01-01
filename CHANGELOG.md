@@ -2,6 +2,11 @@
 
 Every release of Parallax, newest first. Desktop installers for each version are on [GitHub Releases](https://github.com/ishaanmanoor/Parallax/releases).
 
+## Unreleased
+
+- Light, dark and system themes, accent colours, a font choice, compact density, and switches for tone bars, coverage bars and lean labels.
+- `#/home` no longer shows "Page not found".
+
 ## 2.6.0 · 2026-12-04
 
 - An About page, opened from the info icon in the header or the footer, explains what Parallax is, how it works, what it stands for, where to use it and who it credits.

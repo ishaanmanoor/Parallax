@@ -80,3 +80,17 @@ test("topic keys match by topic or by outlet region", () => {
   assert.ok(Prefs.topicMatches("region:UK", { source: { region: "UK" } }));
   assert.equal(Prefs.topicLabel("region:US"), "U.S.");
 });
+
+test("appearance settings land on the root element and unknown values fall back", () => {
+  const el = { dataset: {} };
+  Prefs.applyLook({ ...Prefs.fresh(), theme: "light", accent: "nope", showTone: false, showLean: false }, el);
+  assert.equal(el.dataset.theme, "light");
+  assert.equal(el.dataset.accent, "blue");
+  assert.equal(el.dataset.no, "tone lean");
+});
+
+test("reset display restores the look but keeps topics", () => {
+  const p = { ...Prefs.fresh(), theme: "light", density: "compact", showCoverage: false, topics: ["topic:Health"] };
+  Prefs.resetDisplay(p);
+  assert.deepEqual([p.theme, p.density, p.showCoverage, p.topics], ["dark", "comfortable", true, ["topic:Health"]]);
+});
