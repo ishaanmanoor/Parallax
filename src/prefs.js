@@ -67,6 +67,16 @@
 
   const isRecord = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   const isSaved = (a) => isRecord(a) && typeof a.id === "string" && typeof a.title === "string" && isRecord(a.source) && typeof a.source.name === "string";
+  // The only shape a saved article takes. Anything else, such as a nested story, is dropped,
+  // and values that reach the page unescaped are forced to their type.
+  function savedCopy(a) {
+    const out = {};
+    for (const k of ["id", "title", "link", "summary", "published", "topic", "image"]) if (typeof a[k] === "string") out[k] = a[k];
+    out.source = Object.fromEntries(Object.entries(a.source).filter(([, v]) => ["string", "number", "boolean"].includes(typeof v)));
+    out.sentiment = { compound: Number(a.sentiment?.compound) || 0 };
+    return out;
+  }
+  const isFollowKey = (k) => /^(topic|region|source):./.test(k);
 
   // A profile can come from storage, the server or an imported file, so only known keys of
   // the right type are kept.
@@ -76,7 +86,10 @@
     for (const [k, def] of Object.entries(base)) {
       const v = p[k];
       if (Array.isArray(def)) {
-        if (Array.isArray(v)) base[k] = v.filter(k === "saved" ? isSaved : k === "read" ? () => true : (x) => typeof x === "string");
+        if (!Array.isArray(v)) continue;
+        if (k === "saved") base[k] = v.filter(isSaved).map(savedCopy);
+        else if (k === "read") base[k] = v;
+        else base[k] = v.filter((x) => typeof x === "string" && (k !== "topics" || isFollowKey(x)));
       } else if (k === "weights") {
         if (isRecord(v)) for (const group of Object.keys(def)) if (isRecord(v[group])) def[group] = v[group];
       } else if (typeof v === typeof def) base[k] = v;
@@ -210,8 +223,7 @@
   // A saved article keeps its own copy, since feeds drop stories after a few days.
   function toggleSaved(p, a) {
     if (p.saved.some((s) => s.id === a.id)) return void (p.saved = p.saved.filter((s) => s.id !== a.id));
-    const { id, title, link, summary, published, topic, image, source, sentiment } = a;
-    p.saved = [{ id, title, link, summary, published, topic, image, source, sentiment }, ...p.saved].slice(0, MAX_SAVED);
+    p.saved = [savedCopy(a), ...p.saved].slice(0, MAX_SAVED);
   }
 
   // Hidden outlets, and headlines or summaries containing a muted word or phrase.
