@@ -6,6 +6,7 @@ const os = require("os");
 const path = require("path");
 const { createNewsService, fetchText } = require("../server/news");
 const { createServer } = require("../server");
+const { isPublicUrl, publicLookup } = require("../server/images");
 
 const XML = `<?xml version="1.0"?><rss version="2.0"><channel><item><title>Harbour bridge reopens after repairs</title><link>https://feeds.example.com/a</link><pubDate>${new Date().toUTCString()}</pubDate></item></channel></rss>`;
 
@@ -53,6 +54,7 @@ test("other websites and reverse proxies are refused on every route", () =>
 test("an added feed cannot redirect the server to another private host", async () => {
   const server = http.createServer((req, res) => {
     if (req.url === "/away") return res.writeHead(302, { location: "http://192.168.0.1/admin" }).end();
+    if (req.url === "/dot") return res.writeHead(302, { location: `http://localhost.:${server.address().port}/feed` }).end();
     if (req.url === "/near") return res.writeHead(302, { location: "/feed" }).end();
     res.end(XML);
   });
@@ -61,9 +63,16 @@ test("an added feed cannot redirect the server to another private host", async (
   try {
     assert.equal(await fetchText(base + "/near", { own: true }), XML);
     await assert.rejects(fetchText(base + "/away", { own: true }), /blocked redirect/);
+    await assert.rejects(fetchText(base + "/dot", { own: true }), /blocked redirect/);
   } finally {
     server.close();
   }
+});
+
+test("private addresses are recognised however they are written or resolved", async () => {
+  for (const u of ["http://localhost./", "http://127.1/", "http://[::1]/", "http://[::ffff:10.0.0.1]/", "http://[fea0::1]/", "http://192.168.1.1./"]) assert.equal(isPublicUrl(u), false, u);
+  for (const u of ["https://example.com/", "http://93.184.216.34/", "http://[2606:4700::1111]/"]) assert.equal(isPublicUrl(u), true, u);
+  await assert.rejects(new Promise((ok, no) => publicLookup("localhost", { all: true }, (err, list) => (err ? no(err) : ok(list)))), /blocked private address/);
 });
 
 test("a server that is not local has no feed endpoint", () =>
