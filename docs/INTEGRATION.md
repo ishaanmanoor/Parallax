@@ -22,20 +22,22 @@ Every option uses the same code as the live site, so the sections, filters, feed
 ## Install
 
 ```bash
+npx parallax-news help              # run it without installing
+npm install -g parallax-news        # or put `parallax` on your PATH
+npm install parallax-news           # or use it as a library
+```
+
+```js
+const { createParallax } = require("parallax-news");
+```
+
+From source:
+
+```bash
 git clone https://github.com/ishaanmanoor/Parallax.git
 cd Parallax
 npm ci --omit=dev        # just the runtime, no Electron
 node bin/parallax.js help
-```
-
-`npm link` puts `parallax` on your PATH. Inside another Node project you can depend on the repository directly. It installs only the runtime dependencies (`fast-xml-parser`, `vader-sentiment`, `ws` and `electron-updater`):
-
-```bash
-npm install github:ishaanmanoor/Parallax
-```
-
-```js
-const { createParallax } = require("parallax/lib");
 ```
 
 ## The CLI
@@ -274,7 +276,7 @@ Turn on Pages with "GitHub Actions" as the source in the repository settings. To
 `lib/index.js` is everything above as functions. Feeds are read in the background and answers come from memory.
 
 ```js
-const { createParallax } = require("parallax/lib");
+const { createParallax } = require("parallax-news");
 
 const parallax = createParallax({
   outlets: ["coindesk", "decrypt", "theblock", "bloomberg"], // or config: "parallax.config.json"
@@ -300,7 +302,7 @@ Options: everything the config file takes, or `config` as a path to one, plus `l
 
 ```js
 const express = require("express");
-const { createParallax } = require("parallax/lib");
+const { createParallax } = require("parallax-news");
 
 const app = express();
 const parallax = createParallax({ sections: ["crypto", "latest"], mount: "/news" });
@@ -317,7 +319,7 @@ The handler has the `(req, res, next)` shape. Paths it does not own go to `next(
 
 ```js
 // app/api/parallax/[...path]/route.js (Next.js App Router, Node runtime)
-import { createParallax } from "parallax/lib";
+import { createParallax } from "parallax-news";
 
 const parallax = createParallax({ sections: ["crypto"], mount: "/api/parallax" });
 export const GET = (request) => parallax.fetch(request);
@@ -338,7 +340,7 @@ Serverless functions start cold, and reading every feed takes about 20 seconds, 
 
 ```js
 const http = require("http");
-const parallax = require("parallax/lib").createParallax();
+const parallax = require("parallax-news").createParallax();
 http.createServer(parallax.handler).listen(8080);
 ```
 
@@ -409,12 +411,12 @@ There are three ways to give an AI client Parallax tools (`get_news`, `get_top_s
 Each file in `server/` stands alone and takes plain data, so you can lift one piece into another codebase.
 
 ```js
-const { parseFeed } = require("parallax/server/rss");             // RSS 2.0, RSS 1.0 and Atom to plain items
-const { analyzeSentiment, analyzeLoaded } = require("parallax/server/sentiment");
-const { analyzeBias } = require("parallax/server/bias");
-const { classify } = require("parallax/server/topics");
-const { clusterArticles } = require("parallax/server/cluster");
-const { toRss, toAtom, toJsonFeed } = require("parallax/server/formats");
+const { parseFeed } = require("parallax-news/server/rss");             // RSS 2.0, RSS 1.0 and Atom to plain items
+const { analyzeSentiment, analyzeLoaded } = require("parallax-news/server/sentiment");
+const { analyzeBias } = require("parallax-news/server/bias");
+const { classify } = require("parallax-news/server/topics");
+const { clusterArticles } = require("parallax-news/server/cluster");
+const { toRss, toAtom, toJsonFeed } = require("parallax-news/server/formats");
 
 const items = parseFeed(await (await fetch("https://example.com/feed.xml")).text());
 // [{ title, summary, link, image, published, categories, body }]
