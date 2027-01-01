@@ -26,7 +26,8 @@
 
   // Display settings that live on the html and body elements.
   function applyPrefs() {
-    document.documentElement.dataset.text = profile.textSize;
+    Prefs.applyLook(profile);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.body).backgroundColor);
     document.body.classList.toggle("no-ticker", !profile.ticker);
     document.body.classList.toggle("no-thumbs", !profile.thumbs);
   }
@@ -191,8 +192,8 @@
         <h2 class="cluster-title"><a href="${storyHref}" data-aid="${esc(lead.id)}">${esc(c.title)} ›</a></h2>
         <div class="cluster-sum">
           <span>${esc(c.topic)} · ${plural(c.sourceCount, "source")}</span>
-          <span class="sum-part">Coverage ${coverageBar(c.coverage)}</span>
-          <span class="sum-part">Tone mix ${toneMix(c.articles)}</span>
+          <span class="sum-part cov-block">Coverage ${coverageBar(c.coverage)}</span>
+          <span class="sum-part tone-mix">Tone mix ${toneMix(c.articles)}</span>
           ${c.blindspot ? `<span class="warn-text">Blindspot</span>` : ""}
         </div>
         <div class="cluster-body">
@@ -885,6 +886,8 @@
     const shares = (rows) => rows.length
       ? rows.map((r) => `<div class="share-row"><span>${esc(r.name)}</span><span class="share-track"><i style="width:${Math.round(r.share * 100)}%"></i></span><span class="share-val">${Math.round(r.share * 100)}%</span></div>`).join("")
       : `<p class="empty">Nothing yet.</p>`;
+    const title = (w) => w[0].toUpperCase() + w.slice(1);
+    const lookRow = (label, sub, key) => pickRow(label, sub, choiceChips("look", `${key}:${profile[key]}`, Prefs.LOOK[key].map((v) => [`${key}:${v}`, title(v)])));
     const styleChoice = (key, label) => `
       <button class="choice" data-action="bar-style" data-value="${key}" aria-pressed="${profile.barStyle === key}">
         <span class="choice-title">${label}</span>${sentimentBar(-0.42, key)}${sentimentBar(0.36, key)}
@@ -904,6 +907,13 @@
         </section>
         <section class="panel settings-block">
           <h2>Appearance</h2>
+          ${lookRow("Theme", "System follows your device.", "theme")}
+          ${lookRow("Accent colour", "", "accent")}
+          ${lookRow("Font", "", "font")}
+          ${lookRow("Density", "Compact fits more headlines on screen.", "density")}
+          ${switchRow("Tone bars", "The sentiment bar under headlines and the tone mix on stories.", "toggle-pref", "showTone", profile.showTone)}
+          ${switchRow("Coverage bars", "How left, center and right outlets split on each story.", "toggle-pref", "showCoverage", profile.showCoverage)}
+          ${switchRow("Lean labels", "The rating shown beside each headline.", "toggle-pref", "showLean", profile.showLean)}
           ${pickRow("Text size", "", choiceChips("text-size", profile.textSize, [["small", "Small"], ["default", "Default"], ["large", "Large"]]))}
           ${pickRow("Start page", "Where Parallax opens.", choiceChips("start-page", profile.startPage, [["home", "Home"], ["foryou", "For you"], ["latest", "Latest"], ["world", "World"], ["markets", "Markets"]]))}
           ${switchRow("Startup animation", "Plays while the first feeds load, then opens the news.", "toggle-pref", "splash", profile.splash)}
@@ -944,6 +954,7 @@
   // ---------- routing and events ----------
   const routes = {
     "": home,
+    home,
     foryou: forYouPage,
     headlines: () => listPage("Top stories", clusters()),
     latest,
@@ -1006,11 +1017,12 @@
       saveProfile();
     },
     "text-size": (v) => setPref("textSize", v),
+    look: (v) => setPref(...v.split(":")),
     "start-page": (v) => setPref("startPage", v),
     "toggle-pref": (v) => setPref(v, !profile[v]),
     "refresh-now": () => (refreshNews(), refreshMarkets()),
     "reset-display": () => {
-      if (!confirm("Reset text size, start page, ticker, images and the startup animation to their defaults?")) return;
+      if (!confirm("Reset all appearance settings and the start page to their defaults?")) return;
       Prefs.resetDisplay(profile);
       saveProfile();
       applyPrefs();
