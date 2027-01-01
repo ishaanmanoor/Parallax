@@ -126,3 +126,22 @@ test("following a source matches its articles", () => {
   assert.ok(Prefs.topicMatches("source:Vox", pool[1]));
   assert.equal(Prefs.topicLabel("source:Vox"), "Vox");
 });
+
+test("layout parts reorder and hide, and new ones keep showing", () => {
+  const p = Prefs.fresh();
+  Prefs.move(p, "home", "topics", -1);
+  assert.deepEqual(Prefs.ordered(p, "home"), ["top", "justIn", "topics", "forYou"]);
+  Prefs.toggle(p, "homeOff", "justIn");
+  assert.deepEqual(Prefs.shown(p, "home"), ["top", "topics", "forYou"]);
+  p.homeOrder = ["forYou", "gone"];
+  assert.deepEqual(Prefs.ordered(p, "home"), ["forYou", "top", "justIn", "topics"]);
+});
+
+test("an imported profile keeps only known keys of the right type", () => {
+  const out = Prefs.normalize({ v: 1, theme: 3, topics: ["topic:Health", 7], saved: [{ id: "x" }, { id: "y", title: "t", source: { name: "n" } }], weights: { topic: [] }, extra: "no" });
+  assert.equal(out.theme, "dark");
+  assert.deepEqual(out.topics, ["topic:Health"]);
+  assert.deepEqual(out.saved.map((a) => a.id), ["y"]);
+  assert.deepEqual(out.weights.topic, {});
+  assert.equal(out.extra, undefined);
+});

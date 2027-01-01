@@ -29,6 +29,7 @@
     Prefs.applyLook(profile);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.body).backgroundColor);
     document.body.classList.toggle("no-ticker", !profile.ticker);
+    applyTabs();
     document.body.classList.toggle("no-thumbs", !profile.thumbs);
   }
 
@@ -37,6 +38,20 @@
   const quote = (sym) => state.markets?.quotes?.find((q) => q.symbol === sym || q.label === sym);
   const coinChange = (c) => (c.prev ? ((c.price - c.prev) / c.prev) * 100 : 0);
   const byNewest = (a, b) => (b.published || "").localeCompare(a.published || "");
+  // Home always leads. The divider stays in front of the first section tab.
+  function applyTabs() {
+    const nav = document.querySelector(".tabs");
+    const links = Prefs.ordered(profile, "tabs").map((id) => nav.querySelector(`[data-route="${id}"]`));
+    links.forEach((a) => {
+      a.hidden = profile.tabsOff.includes(a.dataset.route);
+      nav.appendChild(a);
+    });
+    const sep = nav.querySelector(".tab-sep");
+    const first = links.find((a) => !a.hidden && a.dataset.route.startsWith("topic/"));
+    sep.hidden = !first;
+    if (first) nav.insertBefore(sep, first);
+  }
+
   const style = () => profile.barStyle;
   const chip = (action, value, label, active) => `<button class="chip" data-action="${action}" data-value="${esc(value)}" aria-pressed="${active}">${label}</button>`;
   const moreButton = (shown, total) => (total > shown ? `<button class="more-btn" data-action="more">Show more (${total - shown} left)</button>` : "");
@@ -79,7 +94,7 @@
   function tickerItems() {
     const items = (state.markets?.quotes || []).map((q) => ({ key: q.symbol, label: q.label }));
     for (const sym of TICKER_COINS) if (state.coinMap.has(sym)) items.push({ key: "hl-" + sym, label: sym });
-    return items;
+    return items.filter((t) => !profile.tickerOff.includes(t.label));
   }
 
   let tickerKeys = "";
@@ -481,28 +496,38 @@
       app.innerHTML = `<p class="empty">Loading live feeds…</p>`;
       return;
     }
-    const top = list.slice(0, 3);
-    const shown = top.map((c) => c.id);
-    const fresh = justIn(8, shown);
-    app.innerHTML = `
+    const on = Prefs.shown(profile, "home");
+    const top = on.includes("top") ? list.slice(0, 3) : [];
+    const used = top.map((c) => c.id);
+    const fresh = on.includes("justIn") ? justIn(8, used) : [];
+    const cards = { pulse: pulseCard, latest: latestCard, tone: toneCard };
+    const aside = Prefs.shown(profile, "aside").map((id) => cards[id]()).join("");
+    const block = {
+      top: () => `
       <div class="home-top">
         <section class="panel top-stories">
           ${panelTitle("#/headlines", "Top stories", "h1")}
           ${top.map(clusterBlock).join("")}
         </section>
-        <aside class="side">${pulseCard()}${latestCard()}${toneCard()}</aside>
-      </div>
+        ${aside ? `<aside class="side">${aside}</aside>` : ""}
+      </div>`,
+      justIn: () => `
       <section class="section">
         <h2 class="section-title"><a href="#/latest">Just in ›</a></h2>
         <p class="section-sub">The newest headlines from every feed, updated with each edition</p>
         ${feedGrid(fresh)}
-      </section>
+      </section>`,
+      forYou: () => `
       <section class="section">
         <h2 class="section-title"><a href="#/foryou">For you ›</a></h2>
         <p class="section-sub">${forYouNote()} <a class="help" href="#/settings" aria-label="How For you works">${icons.help}</a></p>
-        ${feedGrid(forYouItems(8, new Set([...shown, ...fresh.map((a) => a.cluster.id)])))}
-      </section>
-      ${yourTopics()}`;
+        ${feedGrid(forYouItems(8, new Set([...used, ...fresh.map((a) => a.cluster.id)])))}
+      </section>`,
+      topics: yourTopics
+    };
+    // With Top stories hidden, the sidebar cards still have somewhere to go.
+    const alone = !on.includes("top") && aside ? `<div class="home-top"><aside class="side">${aside}</aside></div>` : "";
+    app.innerHTML = alone + on.map((id) => block[id]()).join("") || `<p class="empty">Every home section is hidden. <a href="#/settings">Choose what to show</a>.</p>`;
   }
 
   function forYouPage() {
@@ -876,6 +901,71 @@
       ${button ? `<div class="btn-row">${button}</div>` : ""}`;
   }
 
+  function layoutBlock() {
+    const button = (action, value, text, label, off) => `<button class="chip" data-action="${action}" data-value="${esc(value)}" aria-label="${esc(label)}"${off ? " disabled" : ""}>${text}</button>`;
+    const group = (key, heading) => {
+      const names = new Map(Prefs.LAYOUT[key]);
+      const ids = Prefs.ordered(profile, key);
+      return `
+          <h3 class="group-label">${heading}</h3>
+          <ul class="order-list">${ids.map((id, i) => {
+            const name = names.get(id);
+            const on = !profile[key + "Off"].includes(id);
+            return `<li${on ? "" : ' class="off"'}><span>${esc(name)}</span>
+              ${button("move-up", `${key}:${id}`, "↑", `Move ${name} up`, i === 0)}
+              ${button("move-down", `${key}:${id}`, "↓", `Move ${name} down`, i === ids.length - 1)}
+              <button class="switch" data-action="toggle-part" data-value="${esc(`${key}:${id}`)}" role="switch" aria-checked="${on}" aria-label="Show ${esc(name)}"><span></span></button></li>`;
+          }).join("")}</ul>`;
+    };
+    const symbols = [...new Set([...(state.markets?.quotes || []).map((q) => q.label), ...TICKER_COINS])];
+    return `
+        <section class="panel settings-block">
+          <h2>Layout</h2>
+          <p class="muted">Choose what appears, and in what order.</p>
+          ${group("home", "Home sections")}
+          ${group("aside", "Sidebar cards")}
+          ${group("tabs", "Section tabs")}
+          <h3 class="group-label">Ticker symbols</h3>
+          <div class="chips">${symbols.map((s) => `<button class="chip" data-action="toggle-symbol" data-value="${esc(s)}" aria-pressed="${!profile.tickerOff.includes(s)}">${esc(s)}</button>`).join("")}</div>
+        </section>`;
+  }
+
+  function dataBlock() {
+    return `
+        <section class="panel settings-block">
+          <h2>Your data</h2>
+          <p class="muted">Settings, followed topics, saved stories and reading history stay on this device. Move them with a file.</p>
+          <div class="chips">
+            <button class="chip" data-action="export-data">Export</button>
+            <label class="chip file-chip">Import<input type="file" accept="application/json,.json" data-import hidden></label>
+          </div>
+          ${switchRow("Keyboard shortcuts", "Press ? for the list.", "toggle-pref", "shortcuts", profile.shortcuts)}
+        </section>`;
+  }
+
+  function exportData() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 2)], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: url, download: "parallax-settings.json" }).click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importData(file) {
+    try {
+      if (file.size > 2e6) throw new Error("too large");
+      const data = JSON.parse(await file.text());
+      if (data?.v !== 1) throw new Error("not a Parallax file");
+      if (!confirm("Replace your current settings and saved stories with this file?")) return;
+      Object.assign(profile, Prefs.normalize(data));
+      saveProfile();
+      applyPrefs();
+      refilter();
+      rerender();
+      notify("Settings imported");
+    } catch {
+      notify("That file is not a Parallax settings export");
+    }
+  }
+
   function filtersBlock() {
     const off = (action, v) => `<button class="chip" data-action="${action}" data-value="${esc(v)}" aria-label="Remove ${esc(v)}">${esc(v)} ×</button>`;
     return `
@@ -994,9 +1084,11 @@
           </div>
           <button class="outline-btn danger" data-action="reset-history">Reset reading history</button>
         </section>
+        ${layoutBlock()}
         ${filtersBlock()}
         ${sourcesBlock()}
         ${desktopBlock()}
+        ${dataBlock()}
         <section class="panel settings-block">
           <h2>About</h2>
           <p class="muted">Parallax${version ? ` ${esc(version)}` : ""}. A perspective aware news reader. Open source under the MIT license.</p>
@@ -1074,6 +1166,16 @@
     region: (v) => ((state.region = v), (state.pageN = 1)),
     more: () => state.pageN++,
     "toggle-topic": (v) => (Prefs.toggleTopic(profile, v), saveProfile()),
+    "move-up": (v) => (Prefs.move(profile, ...v.split(":"), -1), saveProfile(), applyPrefs()),
+    "move-down": (v) => (Prefs.move(profile, ...v.split(":"), 1), saveProfile(), applyPrefs()),
+    "toggle-part": (v) => {
+      const [group, id] = v.split(":");
+      Prefs.toggle(profile, group + "Off", id);
+      saveProfile();
+      applyPrefs();
+    },
+    "toggle-symbol": (v) => (Prefs.toggle(profile, "tickerOff", v), saveProfile(), (tickerKeys = ""), renderTicker()),
+    "export-data": exportData,
     "toggle-search": (v) => (Prefs.toggle(profile, "searches", v), saveProfile()),
     "toggle-hidden": (v) => (Prefs.toggle(profile, "hidden", v), refilter(), saveProfile()),
     "toggle-muted": (v) => (Prefs.toggle(profile, "muted", v), refilter(), saveProfile()),
@@ -1207,6 +1309,52 @@
     if (cmd !== "share" && cmd !== "source") rerender();
   });
   window.addEventListener("scroll", () => menu.matches(":popover-open") && menu.hidePopover(), { passive: true });
+
+  app.addEventListener("change", (e) => {
+    if (e.target.matches("[data-import]") && e.target.files[0]) importData(e.target.files[0]);
+  });
+
+  // ---------- keyboard shortcuts ----------
+  const KEYS = [["/", "Search"], ["j / k", "Next or previous headline"], ["o", "Open the focused headline"], ["m", "Options for the focused headline"],
+    ["s", "Save the focused headline"], ["g then h, f, l, w or s", "Go to Home, Following, Latest, World or Settings"], ["?", "This list"]];
+  const help = Object.assign(document.createElement("div"), { className: "card-menu keys-help", popover: "auto" });
+  help.setAttribute("aria-label", "Keyboard shortcuts");
+  help.innerHTML = `<h2>Keyboard shortcuts</h2><dl>${KEYS.map(([k, what]) => `<div><dt><kbd>${k}</kbd></dt><dd>${what}</dd></div>`).join("")}</dl>`;
+  document.body.appendChild(help);
+
+  const headlines = () => [...app.querySelectorAll("h3 a")].filter((a) => a.offsetParent);
+  let goPending = 0;
+  document.addEventListener("keydown", (e) => {
+    if (!profile.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
+    const list = headlines();
+    const at = list.indexOf(document.activeElement);
+    const card = at < 0 ? null : list[at].closest(".item, .lead, .coverage-item, article");
+    if (Date.now() - goPending < 1500) {
+      const to = { h: "", f: "following", l: "latest", w: "world", s: "settings" }[e.key];
+      goPending = 0;
+      if (to !== undefined) return void (e.preventDefault(), (location.hash = `#/${to}`));
+    }
+    const run = {
+      "/": () => document.getElementById("search").focus(),
+      "?": () => help.togglePopover(),
+      g: () => (goPending = Date.now()),
+      j: () => list[Math.min(list.length - 1, at + 1)]?.focus(),
+      k: () => list[Math.max(0, at - 1)]?.focus(),
+      o: () => at >= 0 && list[at].click(),
+      m: () => card?.querySelector("[data-menu]")?.click(),
+      s: () => {
+        const a = findArticle(card?.querySelector("[data-menu]")?.dataset.menu);
+        if (!a) return;
+        Prefs.toggleSaved(profile, a);
+        saveProfile();
+        notify(profile.saved.some((x) => x.id === a.id) ? "Saved for later" : "Removed from saved");
+      }
+    }[e.key];
+    if (run) {
+      e.preventDefault();
+      run();
+    }
+  });
 
   app.addEventListener("submit", (e) => {
     if (e.target.dataset.form !== "mute") return;

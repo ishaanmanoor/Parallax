@@ -17,7 +17,15 @@
     font: ["roboto", "system", "serif"],
     density: ["comfortable", "compact"]
   };
-  const DISPLAY_KEYS = ["barStyle", "textSize", "ticker", "thumbs", "splash", "startPage", "showTone", "showCoverage", "showLean", ...Object.keys(LOOK)];
+  // The parts of the page a reader can hide and reorder, as [id, name] in their default order.
+  const LAYOUT = {
+    home: [["top", "Top stories"], ["justIn", "Just in"], ["forYou", "For you"], ["topics", "Your topics"]],
+    aside: [["pulse", "Market pulse"], ["latest", "Latest"], ["tone", "Tone by topic"]],
+    tabs: [["foryou", "For you"], ["following", "Following"], ["latest", "Latest"], ["world", "World"], ["markets", "Markets"],
+      ...["Politics", "Business", "Technology", "Health", "Climate", "Sports", "Culture"].map((t) => ["topic/" + t, t])]
+  };
+  const DISPLAY_KEYS = ["barStyle", "textSize", "ticker", "thumbs", "splash", "startPage", "showTone", "showCoverage", "showLean", "shortcuts", "tickerOff",
+    ...Object.keys(LOOK), ...Object.keys(LAYOUT).flatMap((g) => [g + "Order", g + "Off"])];
   const STOP = new Set(
     "about after again also amid back been before being could does down during from have here into just keep last like made make many more most much must news next only other over said says should some still than that their them then there these they this those through under until upon very want were what when where which while will with would year years your".split(" ")
   );
@@ -43,18 +51,55 @@
     showTone: true,
     showCoverage: true,
     showLean: true,
+    shortcuts: true,
+    tickerOff: [],
+    homeOrder: [],
+    homeOff: [],
+    asideOrder: [],
+    asideOff: [],
+    tabsOrder: [],
+    tabsOff: [],
     seed: Math.floor(Math.random() * 2 ** 31),
     reads: 0,
     weights: { topic: {}, source: {}, word: {} },
     read: []
   });
 
+  const isRecord = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  const isSaved = (a) => isRecord(a) && typeof a.id === "string" && typeof a.title === "string" && isRecord(a.source) && typeof a.source.name === "string";
+
+  // A profile can come from storage, the server or an imported file, so only known keys of
+  // the right type are kept.
   function normalize(p) {
     const base = fresh();
     if (!p || p.v !== 1) return base;
-    const out = { ...base, ...p, weights: { ...base.weights, ...p.weights } };
-    for (const k of Object.keys(base)) if (Array.isArray(base[k]) && !Array.isArray(out[k])) out[k] = base[k];
-    return out;
+    for (const [k, def] of Object.entries(base)) {
+      const v = p[k];
+      if (Array.isArray(def)) {
+        if (Array.isArray(v)) base[k] = v.filter(k === "saved" ? isSaved : k === "read" ? () => true : (x) => typeof x === "string");
+      } else if (k === "weights") {
+        if (isRecord(v)) for (const group of Object.keys(def)) if (isRecord(v[group])) def[group] = v[group];
+      } else if (typeof v === typeof def) base[k] = v;
+    }
+    return base;
+  }
+
+  // Ids of one LAYOUT group in the reader's order. Parts added in a later release keep
+  // their default place at the end rather than disappearing.
+  function ordered(p, group) {
+    const all = LAYOUT[group].map(([id]) => id);
+    const mine = p[group + "Order"].filter((id) => all.includes(id));
+    return [...mine, ...all.filter((id) => !mine.includes(id))];
+  }
+  const shown = (p, group) => ordered(p, group).filter((id) => !p[group + "Off"].includes(id));
+
+  function move(p, group, id, by) {
+    const ids = ordered(p, group);
+    const from = ids.indexOf(id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    p[group + "Order"] = ids;
   }
 
   function load(storage = root.localStorage) {
@@ -204,7 +249,7 @@
     el.dataset.no = [["tone", p.showTone], ["coverage", p.showCoverage], ["lean", p.showLean]].filter(([, on]) => !on).map(([k]) => k).join(" ");
   }
 
-  const api = { TOPICS, REGIONS, LOOK, applyLook, START_PAGES, DEFAULT_TOPICS, fresh, normalize, resetDisplay, load, save, keywords, rand, recordRead, feedback, rank, forYou, insights, toggle, toggleTopic, toggleSaved, hides, splitKey, resetHistory, topicLabel, topicMatches };
+  const api = { TOPICS, REGIONS, LOOK, LAYOUT, ordered, shown, move, applyLook, START_PAGES, DEFAULT_TOPICS, fresh, normalize, resetDisplay, load, save, keywords, rand, recordRead, feedback, rank, forYou, insights, toggle, toggleTopic, toggleSaved, hides, splitKey, resetHistory, topicLabel, topicMatches };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     root.ParallaxPrefs = api;
