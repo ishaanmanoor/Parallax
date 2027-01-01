@@ -4,6 +4,9 @@ Every release of Parallax, newest first. Desktop installers for each version are
 
 ## Unreleased
 
+- A menu on every headline: save, share, go to the source, follow or hide it, and ask for more or fewer like it.
+- A Following page for followed topics and sources, saved searches and saved stories.
+- A page for each outlet, and muted words and hidden sources in Settings.
 - Light, dark and system themes, accent colours, a font choice, compact density, and switches for tone bars, coverage bars and lean labels.
 - `#/home` no longer shows "Page not found".
 

@@ -5,6 +5,7 @@
   const DECAY = 0.97;
   const MAX_WORDS = 400;
   const MAX_READ = 300;
+  const MAX_SAVED = 200;
   const TOPICS = ["Politics", "World", "Markets", "Business", "Technology", "Health", "Climate", "Sports", "Culture"];
   const REGIONS = ["US", "UK", "Europe", "Canada", "Asia-Pacific", "South Asia", "Middle East", "Africa", "Latin America"];
   const START_PAGES = ["home", "foryou", "latest", "world", "markets"];
@@ -31,6 +32,10 @@
     thumbs: true,
     splash: true,
     startPage: "home",
+    saved: [],
+    searches: [],
+    hidden: [],
+    muted: [],
     theme: LOOK.theme[0],
     accent: LOOK.accent[0],
     font: LOOK.font[0],
@@ -47,7 +52,9 @@
   function normalize(p) {
     const base = fresh();
     if (!p || p.v !== 1) return base;
-    return { ...base, ...p, weights: { ...base.weights, ...p.weights } };
+    const out = { ...base, ...p, weights: { ...base.weights, ...p.weights } };
+    for (const k of Object.keys(base)) if (Array.isArray(base[k]) && !Array.isArray(out[k])) out[k] = base[k];
+    return out;
   }
 
   function load(storage = root.localStorage) {
@@ -93,7 +100,16 @@
     return true;
   }
 
-  const maxOf = (m) => Math.max(1e-9, ...Object.values(m));
+  // "More like this" and "Fewer like this". An explicit choice counts even with learning off.
+  function feedback(p, a, sign) {
+    const w = p.weights;
+    const bump = (map, k, by) => k && (map[k] = (map[k] || 0) + sign * by);
+    bump(w.topic, a.topic, 2);
+    bump(w.source, a.source?.name, 2);
+    keywords(a.title).forEach((k) => bump(w.word, k, 1));
+  }
+
+  const maxOf = (m) => Math.max(1e-9, ...Object.values(m).map(Math.abs));
 
   // Ranks articles by learned topic, outlet and headline word affinity plus freshness.
   // With no reading history the order is a shuffle that changes once a day.
@@ -105,7 +121,7 @@
     const score = (a) => {
       const noise = rand(p.seed + day, a.id);
       const seen = read.has(a.id) ? 3 : 0;
-      if (!p.reads) return noise - seen;
+      if (!p.reads && !Object.keys(w.topic).length) return noise - seen;
       const topic = (w.topic[a.topic] || 0) / max.topic;
       const source = (w.source[a.source?.name] || 0) / max.source;
       const words = Math.min(2, keywords(a.title).reduce((s, k) => s + (w.word[k] || 0), 0) / max.word);
@@ -133,23 +149,44 @@
   }
 
   function top(map, n) {
-    const total = Object.values(map).reduce((s, x) => s + x, 0) || 1;
-    return Object.entries(map).sort((x, y) => y[1] - x[1]).slice(0, n).map(([name, v]) => ({ name, share: v / total }));
+    const liked = Object.entries(map).filter(([, v]) => v > 0);
+    const total = liked.reduce((s, [, v]) => s + v, 0) || 1;
+    return liked.sort((x, y) => y[1] - x[1]).slice(0, n).map(([name, v]) => ({ name, share: v / total }));
   }
 
   const insights = (p) => ({ reads: p.reads, topics: top(p.weights.topic, 6), sources: top(p.weights.source, 6) });
 
-  function toggleTopic(p, key) {
-    p.topics = p.topics.includes(key) ? p.topics.filter((k) => k !== key) : [...p.topics, key];
+  // Adds a value to one of the profile's lists, or removes it when it is already there.
+  function toggle(p, list, value) {
+    p[list] = p[list].includes(value) ? p[list].filter((v) => v !== value) : [...p[list], value];
+  }
+  const toggleTopic = (p, key) => toggle(p, "topics", key);
+
+  // A saved article keeps its own copy, since feeds drop stories after a few days.
+  function toggleSaved(p, a) {
+    if (p.saved.some((s) => s.id === a.id)) return void (p.saved = p.saved.filter((s) => s.id !== a.id));
+    const { id, title, link, summary, published, topic, image, source, sentiment } = a;
+    p.saved = [{ id, title, link, summary, published, topic, image, source, sentiment }, ...p.saved].slice(0, MAX_SAVED);
+  }
+
+  // Hidden outlets, and headlines or summaries containing a muted word or phrase.
+  function hides(p, a) {
+    if (p.hidden.includes(a.source?.name)) return true;
+    if (!p.muted.length) return false;
+    const text = ` ${a.title} ${a.summary || ""} `.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+    return p.muted.some((m) => text.includes(` ${m.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `));
   }
 
   function resetHistory(p) {
     Object.assign(p, { reads: 0, weights: { topic: {}, source: {}, word: {} }, read: [] });
   }
 
-  const topicLabel = (key) => (key === "region:US" ? "U.S." : key.split(":")[1]);
+  // Followed keys are "topic:Health", "region:US" or "source:BBC News".
+  const splitKey = (key) => [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+  const topicLabel = (key) => (key === "region:US" ? "U.S." : splitKey(key)[1]);
   const topicMatches = (key, a) => {
-    const [kind, value] = key.split(":");
+    const [kind, value] = splitKey(key);
+    if (kind === "source") return a.source?.name === value;
     return kind === "region" ? a.source?.region === value : a.topic === value;
   };
 
@@ -167,7 +204,7 @@
     el.dataset.no = [["tone", p.showTone], ["coverage", p.showCoverage], ["lean", p.showLean]].filter(([, on]) => !on).map(([k]) => k).join(" ");
   }
 
-  const api = { TOPICS, REGIONS, LOOK, applyLook, START_PAGES, DEFAULT_TOPICS, fresh, normalize, resetDisplay, load, save, keywords, rand, recordRead, rank, forYou, insights, toggleTopic, resetHistory, topicLabel, topicMatches };
+  const api = { TOPICS, REGIONS, LOOK, applyLook, START_PAGES, DEFAULT_TOPICS, fresh, normalize, resetDisplay, load, save, keywords, rand, recordRead, feedback, rank, forYou, insights, toggle, toggleTopic, toggleSaved, hides, splitKey, resetHistory, topicLabel, topicMatches };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     root.ParallaxPrefs = api;

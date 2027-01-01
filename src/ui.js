@@ -88,7 +88,10 @@
   }
 
   const ratedTitle = (s) => (s.nonpolitical ? "Covers a nonpolitical beat, so it has no left-right rating" : s.ratedBy ? `Outlet rating from ${s.ratedBy}` : "No published rating for this outlet");
-  const meta = (a) => `<div class="meta">${ago(a.published)} · <span class="lean-${sourceSide(a.source.lean)}" title="${esc(ratedTitle(a.source))}">${esc(a.source.label)}</span></div>`;
+  const sourceHref = (name) => `#/source/${encodeURIComponent(name)}`;
+  // Opens the menu for one article: save, share, go to source, hide, more or fewer like this.
+  const menuButton = (a) => `<button class="kebab" data-menu="${esc(a.id)}" aria-haspopup="menu" aria-label="More options for ${esc(a.title)}">⋮</button>`;
+  const meta = (a) => `<div class="meta meta-row"><span>${ago(a.published)} · <span class="lean-${sourceSide(a.source.lean)}" title="${esc(ratedTitle(a.source))}">${esc(a.source.label)}</span></span>${menuButton(a)}</div>`;
 
   function compareButton(a) {
     const n = a.cluster?.articles.length || 1;
@@ -115,6 +118,6 @@
 
   window.ParallaxUI = {
     esc, safeUrl, compact, fmt, pct, signed, dir, plural, side, sourceSide, toneWord, toneClass, ago, icons,
-    sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, ratedTitle, compareButton, feedItem
+    sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, sourceHref, menuButton, ratedTitle, compareButton, feedItem
   };
 })();

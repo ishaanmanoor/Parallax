@@ -1,7 +1,7 @@
 (function () {
   const { loadNews, loadMarkets, loadProgress, loadInfo, loadPrefs, savePrefs, openStream, hyperliquid } = window.ParallaxData;
   const Prefs = window.ParallaxPrefs;
-  const { esc, compact, fmt, pct, signed, dir, plural, side, sourceSide, toneClass, ago, icons, sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, feedItem } = window.ParallaxUI;
+  const { esc, compact, fmt, pct, signed, dir, plural, side, sourceSide, toneClass, ago, icons, sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, sourceHref, menuButton, safeUrl, feedItem } = window.ParallaxUI;
   const app = document.getElementById("app");
   const desktop = window.parallaxDesktop || null;
   const profile = Prefs.load();
@@ -32,7 +32,8 @@
     document.body.classList.toggle("no-thumbs", !profile.thumbs);
   }
 
-  const clusters = () => state.news?.clusters || [];
+  // Stories without hidden outlets or muted words. Coverage counts stay as published.
+  const clusters = () => state.visible || [];
   const quote = (sym) => state.markets?.quotes?.find((q) => q.symbol === sym || q.label === sym);
   const coinChange = (c) => (c.prev ? ((c.price - c.prev) / c.prev) * 100 : 0);
   const byNewest = (a, b) => (b.published || "").localeCompare(a.published || "");
@@ -44,9 +45,17 @@
   // Links every article back to its story and indexes it so clicks can be learned from.
   function indexNews(news) {
     news.clusters.forEach((c) => c.articles.forEach((a) => (a.cluster = c)));
-    state.articles = news.clusters.flatMap((c) => c.articles);
-    state.byId = new Map(state.articles.map((a) => [a.id, a]));
+    state.byId = new Map(news.clusters.flatMap((c) => c.articles).map((a) => [a.id, a]));
+    state.visible = news.clusters.flatMap((c) => {
+      const articles = c.articles.filter((a) => !Prefs.hides(profile, a));
+      if (!articles.length) return [];
+      const shown = { ...c, articles };
+      articles.forEach((a) => (a.cluster = shown));
+      return [shown];
+    });
+    state.articles = state.visible.flatMap((c) => c.articles);
   }
+  const refilter = () => state.news && indexNews(state.news);
 
   function updateStatus() {
     const n = state.news;
@@ -432,7 +441,14 @@
       .slice(0, n);
   }
 
-  const topicHref = (key) => (key.startsWith("region:") ? `#/region/${encodeURIComponent(key.slice(7))}` : `#/topic/${encodeURIComponent(key.slice(6))}`);
+  const topicHref = (key) => {
+    const [kind, value] = Prefs.splitKey(key);
+    return `#/${kind}/${encodeURIComponent(value)}`;
+  };
+  const followButton = (key) => {
+    const on = profile.topics.includes(key);
+    return `<button class="chip" data-action="toggle-topic" data-value="${esc(key)}" aria-pressed="${on}">${on ? "★ Following" : "☆ Follow"}</button>`;
+  };
 
   function yourTopics() {
     if (!profile.topics.length) return "";
@@ -496,9 +512,9 @@
       ${moreButton(24 * state.pageN, state.articles.length)}`;
   }
 
-  function listPage(title, list, sub = "") {
+  function listPage(title, list, sub = "", action = "") {
     app.innerHTML = `
-      <div class="page-head"><div><h1>${title}</h1>${sub ? `<p class="section-sub">${sub}</p>` : ""}</div></div>
+      <div class="page-head"><div><h1>${title}</h1>${sub ? `<p class="section-sub">${sub}</p>` : ""}</div>${action}</div>
       ${clusterList(list)}
       ${explainer}`;
   }
@@ -506,7 +522,39 @@
   function search(q) {
     const needle = q.toLowerCase();
     const hits = clusters().filter((c) => c.articles.some((a) => (a.title + " " + a.summary + " " + a.source.name).toLowerCase().includes(needle)));
-    listPage(`Results for “${esc(q)}”`, hits, plural(hits.length, "story"));
+    const saved = profile.searches.includes(q);
+    listPage(`Results for “${esc(q)}”`, hits, plural(hits.length, "story"), `<button class="chip" data-action="toggle-search" data-value="${esc(q)}" aria-pressed="${saved}">${saved ? "★ Search saved" : "☆ Save search"}</button>`);
+  }
+
+  function source(name) {
+    const info = state.news?.sources?.find((s) => s.name === name) || state.articles.find((a) => a.source.name === name)?.source;
+    if (!info) return state.news ? notFound() : (app.innerHTML = `<p class="empty">Loading live feeds…</p>`);
+    const items = state.articles.filter((a) => a.source.name === name).sort(byNewest);
+    const hidden = profile.hidden.includes(name);
+    const site = safeUrl(info.site && `https://${info.site}`);
+    app.innerHTML = `
+      <div class="page-head">
+        <div><h1>${esc(name)}</h1><p class="section-sub">
+          <span class="lean-${sourceSide(info.lean)}">${esc(info.label)}</span>${info.ratedBy ? ` · rated by ${esc(info.ratedBy)}` : ""} · ${esc(info.region)}${site ? ` · <a href="${esc(site)}" target="_blank" rel="noopener noreferrer">${esc(info.site)}</a>` : ""}
+        </p></div>
+        <div class="chips">${followButton("source:" + name)}<button class="chip" data-action="toggle-hidden" data-value="${esc(name)}" aria-pressed="${hidden}">${hidden ? "Hidden · show again" : "Hide source"}</button></div>
+      </div>
+      ${hidden ? `<p class="empty">You have hidden this source.</p>` : feedGrid(items.slice(0, 24 * state.pageN))}
+      ${hidden ? "" : moreButton(24 * state.pageN, items.length)}`;
+  }
+
+  function following() {
+    const remove = (action, value, name) => `<button class="chip" data-action="${action}" data-value="${esc(value)}" aria-label="Remove ${esc(name)}">×</button>`;
+    const followed = profile.topics.map((k) => `<span class="follow-pair"><a class="chip" href="${topicHref(k)}">${esc(Prefs.topicLabel(k))}</a>${remove("toggle-topic", k, Prefs.topicLabel(k))}</span>`).join("");
+    const searches = profile.searches.map((q) => `<span class="follow-pair"><a class="chip" href="#/search/${encodeURIComponent(q)}">${esc(q)}</a>${remove("toggle-search", q, q)}</span>`).join("");
+    app.innerHTML = `
+      <div class="page-head"><h1>Following</h1></div>
+      <section class="section"><h2 class="section-title">Topics and sources</h2>
+        ${followed ? `<div class="chips">${followed}</div>` : `<p class="empty">Follow a topic, region or source and it appears here and under Your topics.</p>`}</section>
+      <section class="section"><h2 class="section-title">Saved searches</h2>
+        ${searches ? `<div class="chips">${searches}</div>` : `<p class="empty">Search for something, then choose Save search.</p>`}</section>
+      <section class="section"><h2 class="section-title">Saved stories</h2>
+        ${profile.saved.length ? feedGrid(profile.saved) : `<p class="empty">Use the ⋮ menu on any headline to save it for later.</p>`}</section>`;
   }
 
   function articleRow(a) {
@@ -517,7 +565,7 @@
         ${sourceRow(a.source)}
         <h3>${articleLink(a, esc(a.title))}</h3>
         <p>${esc(a.summary)}</p>
-        <div class="meta">${ago(a.published)} · <span class="lean-${side(a.bias.score)}" title="Article lean estimate">${esc(a.source.nonpolitical && a.bias.score == null ? "Nonpolitical" : a.bias.label)}</span> <span class="rated-by">· ${esc(methodNote(a))}</span></div>
+        <div class="meta meta-row"><span>${ago(a.published)} · <span class="lean-${side(a.bias.score)}" title="Article lean estimate">${esc(a.source.nonpolitical && a.bias.score == null ? "Nonpolitical" : a.bias.label)}</span> <span class="rated-by">· ${esc(methodNote(a))}</span></span>${menuButton(a)}</div>
         ${sentimentBar(a.sentiment.compound, style())}
         ${framing ? `<div class="phrases"><span class="phrase-label">Framing phrases</span>${framing}</div>` : ""}
         ${loaded ? `<div class="phrases"><span class="phrase-label">Loaded words</span>${loaded}</div>` : ""}
@@ -684,7 +732,7 @@
   function bias() {
     const sources = state.news?.sources || [];
     const rater = (s) => (s.nonpolitical ? "—" : s.ratedBy ? esc(s.ratedBy) : "—");
-    const srcRows = sources.map((s) => `<tr><td>${esc(s.name)}${s.kind === "markets" ? ` <span class="tag">markets</span>` : ""}</td><td>${esc(s.region)}</td><td class="lean-${sourceSide(s.lean)}">${esc(s.label)}</td><td>${rater(s)}</td><td class="num">${s.ok ? s.count : `<span class="down">offline</span>`}</td></tr>`).join("");
+    const srcRows = sources.map((s) => `<tr><td><a href="${sourceHref(s.name)}">${esc(s.name)}</a>${s.kind === "markets" ? ` <span class="tag">markets</span>` : ""}</td><td>${esc(s.region)}</td><td class="lean-${sourceSide(s.lean)}">${esc(s.label)}</td><td>${rater(s)}</td><td class="num">${s.ok ? s.count : `<span class="down">offline</span>`}</td></tr>`).join("");
     app.innerHTML = `
       <div class="page-head"><h1>Understanding bias</h1></div>
       <div class="prose">
@@ -828,6 +876,20 @@
       ${button ? `<div class="btn-row">${button}</div>` : ""}`;
   }
 
+  function filtersBlock() {
+    const off = (action, v) => `<button class="chip" data-action="${action}" data-value="${esc(v)}" aria-label="Remove ${esc(v)}">${esc(v)} ×</button>`;
+    return `
+        <section class="panel settings-block">
+          <h2>Filters</h2>
+          <p class="muted">Headlines from hidden sources, or containing a muted word, are left out everywhere.</p>
+          <h3 class="group-label">Muted words</h3>
+          <form class="mute-form" data-form="mute"><input name="word" maxlength="60" placeholder="Word or phrase" aria-label="Word or phrase to mute"><button class="chip">Mute</button></form>
+          <div class="chips">${profile.muted.map((w) => off("toggle-muted", w)).join("") || `<span class="muted small">None</span>`}</div>
+          <h3 class="group-label">Hidden sources</h3>
+          <div class="chips">${profile.hidden.map((n) => off("toggle-hidden", n)).join("") || `<span class="muted small">None</span>`}</div>
+        </section>`;
+  }
+
   function desktopBlock() {
     if (!desktop) {
       return `
@@ -932,6 +994,7 @@
           </div>
           <button class="outline-btn danger" data-action="reset-history">Reset reading history</button>
         </section>
+        ${filtersBlock()}
         ${sourcesBlock()}
         ${desktopBlock()}
         <section class="panel settings-block">
@@ -956,6 +1019,8 @@
     "": home,
     home,
     foryou: forYouPage,
+    following,
+    source,
     headlines: () => listPage("Top stories", clusters()),
     latest,
     world,
@@ -963,8 +1028,8 @@
     bias,
     about,
     settings,
-    topic: (t) => listPage(esc(t), clusters().filter((c) => c.topic === t)),
-    region: (r) => listPage(r === "US" ? "U.S." : esc(r), clusters().filter((c) => (c.regions || []).includes(r))),
+    topic: (t) => listPage(esc(t), clusters().filter((c) => c.topic === t), "", followButton("topic:" + t)),
+    region: (r) => listPage(r === "US" ? "U.S." : esc(r), clusters().filter((c) => (c.regions || []).includes(r)), "", followButton("region:" + r)),
     search,
     story
   };
@@ -1009,6 +1074,9 @@
     region: (v) => ((state.region = v), (state.pageN = 1)),
     more: () => state.pageN++,
     "toggle-topic": (v) => (Prefs.toggleTopic(profile, v), saveProfile()),
+    "toggle-search": (v) => (Prefs.toggle(profile, "searches", v), saveProfile()),
+    "toggle-hidden": (v) => (Prefs.toggle(profile, "hidden", v), refilter(), saveProfile()),
+    "toggle-muted": (v) => (Prefs.toggle(profile, "muted", v), refilter(), saveProfile()),
     "bar-style": (v) => ((profile.barStyle = v), saveProfile()),
     learn: () => ((profile.learn = !profile.learn), saveProfile()),
     "reset-history": () => {
@@ -1066,6 +1134,86 @@
     const el = e.target.closest("[data-action]");
     if (!el || !actions[el.dataset.action]) return;
     actions[el.dataset.action](el.dataset.value);
+    rerender();
+  });
+
+  // One popover serves every headline's ⋮ button. It closes on Escape, outside clicks and scroll.
+  const menu = Object.assign(document.createElement("div"), { className: "card-menu", popover: "auto" });
+  menu.setAttribute("role", "menu");
+  document.body.appendChild(menu);
+  let menuArticle = null;
+  const findArticle = (id) => state.byId.get(id) || profile.saved.find((a) => a.id === id);
+
+  function notify(text) {
+    document.querySelector(".toast.flash")?.remove();
+    const el = Object.assign(document.createElement("div"), { className: "toast flash", textContent: text });
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  function openMenu(button) {
+    menuArticle = findArticle(button.dataset.menu);
+    if (!menuArticle) return;
+    const name = menuArticle.source.name;
+    const item = (cmd, text) => `<button role="menuitem" data-cmd="${cmd}">${esc(text)}</button>`;
+    menu.innerHTML = [
+      item("save", profile.saved.some((s) => s.id === menuArticle.id) ? "Remove from saved" : "Save for later"),
+      item("share", "Share"),
+      item("source", `Go to ${name}`),
+      item("follow", profile.topics.includes("source:" + name) ? `Unfollow ${name}` : `Follow ${name}`),
+      item("hide", `Hide all stories from ${name}`),
+      item("more", "More stories like this"),
+      item("fewer", "Fewer stories like this")
+    ].join("");
+    menu.showPopover();
+    // The text size setting zooms the page, so screen pixels are converted back to CSS pixels.
+    const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1;
+    const at = button.getBoundingClientRect();
+    const below = at.bottom / zoom + menu.offsetHeight < window.innerHeight / zoom;
+    menu.style.left = `${Math.max(8, at.right / zoom - menu.offsetWidth)}px`;
+    menu.style.top = `${below ? at.bottom / zoom : at.top / zoom - menu.offsetHeight}px`;
+    menu.querySelector("button").focus();
+  }
+
+  async function share(title, url) {
+    try {
+      if (navigator.share) return await navigator.share({ title, url });
+      await navigator.clipboard.writeText(url);
+      notify("Link copied");
+    } catch (err) {
+      if (err.name !== "AbortError") notify("Could not share this link");
+    }
+  }
+
+  const commands = {
+    save: (a) => Prefs.toggleSaved(profile, a),
+    share: (a) => share(a.title, safeUrl(a.link) || location.href),
+    source: (a) => (location.hash = sourceHref(a.source.name)),
+    follow: (a) => Prefs.toggleTopic(profile, "source:" + a.source.name),
+    hide: (a) => (Prefs.toggle(profile, "hidden", a.source.name), refilter(), notify(`Hidden. Undo under Settings, Filters.`)),
+    more: (a) => (Prefs.feedback(profile, a, 1), notify("You will see more like this")),
+    fewer: (a) => (Prefs.feedback(profile, a, -1), notify("You will see fewer like this"))
+  };
+
+  document.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-menu]");
+    if (button) return openMenu(button);
+    const cmd = e.target.closest("[data-cmd]")?.dataset.cmd;
+    if (!cmd || !menuArticle) return;
+    menu.hidePopover();
+    commands[cmd](menuArticle);
+    saveProfile();
+    if (cmd !== "share" && cmd !== "source") rerender();
+  });
+  window.addEventListener("scroll", () => menu.matches(":popover-open") && menu.hidePopover(), { passive: true });
+
+  app.addEventListener("submit", (e) => {
+    if (e.target.dataset.form !== "mute") return;
+    e.preventDefault();
+    const word = e.target.elements.word.value.trim();
+    if (!word || profile.muted.includes(word)) return;
+    actions["toggle-muted"](word);
     rerender();
   });
 

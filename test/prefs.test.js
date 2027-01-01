@@ -94,3 +94,35 @@ test("reset display restores the look but keeps topics", () => {
   Prefs.resetDisplay(p);
   assert.deepEqual([p.theme, p.density, p.showCoverage, p.topics], ["dark", "comfortable", true, ["topic:Health"]]);
 });
+
+test("hidden outlets and muted words remove articles, whole words only", () => {
+  const p = Prefs.fresh();
+  p.muted = ["AI"];
+  assert.ok(Prefs.hides(p, pool[1]));
+  assert.ok(!Prefs.hides(p, { ...pool[0], title: "Rain delays the game" }));
+  p.hidden = ["Fox News"];
+  assert.ok(Prefs.hides(p, pool[0]));
+});
+
+test("saving keeps a copy that toggles off again", () => {
+  const p = Prefs.fresh();
+  Prefs.toggleSaved(p, pool[0]);
+  assert.equal(p.saved[0].title, pool[0].title);
+  assert.equal(p.saved[0].cluster, undefined);
+  Prefs.toggleSaved(p, pool[0]);
+  assert.deepEqual(p.saved, []);
+});
+
+test("more and fewer like this move an article in For you before anything is read", () => {
+  const p = Prefs.fresh();
+  Prefs.feedback(p, pool[1], 1);
+  assert.equal(Prefs.rank(p, pool, NOW)[0].id, "b");
+  Prefs.feedback(p, pool[1], -2);
+  assert.equal(Prefs.rank(p, pool, NOW).at(-1).id, "b");
+  assert.ok(Prefs.insights(p).topics.every((t) => t.share > 0));
+});
+
+test("following a source matches its articles", () => {
+  assert.ok(Prefs.topicMatches("source:Vox", pool[1]));
+  assert.equal(Prefs.topicLabel("source:Vox"), "Vox");
+});
