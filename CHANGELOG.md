@@ -4,6 +4,7 @@ Every release of Parallax, newest first. Desktop installers for each version are
 
 ## Unreleased
 
+- A "Your briefing" header on Home with the date and, once you pick a city, the weather and headlines that mention it.
 - Advanced search by exact phrase, excluded words, source and age.
 - Sort a story by side or newest first and share it, and narrow topic pages with subtopic chips.
 - Hide and reorder home sections, sidebar cards and section tabs, and pick which symbols the ticker shows.

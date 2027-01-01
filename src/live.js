@@ -32,6 +32,16 @@
   }
 
   // Feed loading progress for the startup screen, and app info. Both are null without a server.
+  // Open-Meteo is free, keyless and CORS enabled. Only called once a reader picks a city.
+  const loadWeather = (lat, lon, unit) =>
+    getJson(`https://api.open-meteo.com/v1/forecast?latitude=${Number(lat)}&longitude=${Number(lon)}&current=temperature_2m,weather_code&temperature_unit=${unit === "C" ? "celsius" : "fahrenheit"}`)
+      .then((d) => ({ temp: d.current.temperature_2m, code: d.current.weather_code }))
+      .catch(() => null);
+  const findPlaces = (name) =>
+    getJson(`https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&name=${encodeURIComponent(name)}`)
+      .then((d) => (d.results || []).map((p) => ({ name: p.name, region: p.admin1, country: p.country, lat: p.latitude, lon: p.longitude })))
+      .catch(() => []);
+
   const loadProgress = () => getJson("api/progress").catch(() => null);
   const loadInfo = () => getJson("api/info").catch(() => null);
 
@@ -249,6 +259,8 @@
   }
 
   window.ParallaxData = {
+    loadWeather,
+    findPlaces,
     loadNews,
     loadMarkets,
     loadProgress,

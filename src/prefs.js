@@ -20,11 +20,11 @@
   // The parts of the page a reader can hide and reorder, as [id, name] in their default order.
   const LAYOUT = {
     home: [["top", "Top stories"], ["justIn", "Just in"], ["forYou", "For you"], ["topics", "Your topics"]],
-    aside: [["pulse", "Market pulse"], ["latest", "Latest"], ["tone", "Tone by topic"]],
+    aside: [["local", "Local headlines"], ["pulse", "Market pulse"], ["latest", "Latest"], ["tone", "Tone by topic"]],
     tabs: [["foryou", "For you"], ["following", "Following"], ["latest", "Latest"], ["world", "World"], ["markets", "Markets"],
       ...["Politics", "Business", "Technology", "Health", "Climate", "Sports", "Culture"].map((t) => ["topic/" + t, t])]
   };
-  const DISPLAY_KEYS = ["barStyle", "textSize", "ticker", "thumbs", "splash", "startPage", "showTone", "showCoverage", "showLean", "shortcuts", "tickerOff",
+  const DISPLAY_KEYS = ["barStyle", "textSize", "ticker", "thumbs", "splash", "startPage", "showTone", "showCoverage", "showLean", "shortcuts", "briefing", "tickerOff",
     ...Object.keys(LOOK), ...Object.keys(LAYOUT).flatMap((g) => [g + "Order", g + "Off"])];
   const STOP = new Set(
     "about after again also amid back been before being could does down during from have here into just keep last like made make many more most much must news next only other over said says should some still than that their them then there these they this those through under until upon very want were what when where which while will with would year years your".split(" ")
@@ -52,6 +52,11 @@
     showCoverage: true,
     showLean: true,
     shortcuts: true,
+    briefing: true,
+    placeName: "",
+    placeLat: 0,
+    placeLon: 0,
+    tempUnit: "F",
     tickerOff: [],
     homeOrder: [],
     homeOff: [],

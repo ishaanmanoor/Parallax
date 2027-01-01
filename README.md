@@ -147,6 +147,7 @@ All sources are free and need no API keys.
 | Article images missing from a feed | The article page's `og:image` or `twitter:image` tag | Server, once per article |
 | Stocks, indices, rates, gold and oil | Yahoo Finance chart API, plus the Yahoo Finance streamer for live ticks while markets are open | Server, charts every minute, ticks streamed to the page |
 | Crypto Fear and Greed | alternative.me | Server, every minute |
+| Weather, after a reader picks a city | Open-Meteo | Browser, every 15 minutes |
 | Crypto perpetuals | Hyperliquid public info API and websocket | Browser, streaming |
 
 Feeds, regions, outlet ratings and beats live in `server/sources.js`, and the parser reads RSS 2.0, RSS 1.0 and Atom. The server fetches sixteen feeds at a time and keeps the newest 25 items per feed from the last 72 hours. If a feed fails, the rest keep working and the bias page marks it offline.
