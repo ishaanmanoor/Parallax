@@ -26,7 +26,7 @@ Read
   feed <section>          print a feed to stdout (--format rss|atom|json)
 
 Run
-  serve                   serve /feeds, /api/v1 and /mcp (add --site for the website too)
+  serve                   serve /feeds, /api/v1 and /mcp (add --site for the website too)\n                          --own-feeds lets the local website add feeds (needs --data)
   export --out <dir>      write static feeds and JSON to a folder (--every 10m to repeat)
   watch --webhook <url>   post new articles to Discord, Slack or any JSON webhook
   mcp                     MCP server over stdio for local AI clients
@@ -55,7 +55,7 @@ Other
 function parseArgs(argv) {
   const flags = {};
   const pos = [];
-  const BOOL = new Set(["json", "fresh", "site", "images", "help", "no-color"]);
+  const BOOL = new Set(["json", "fresh", "site", "images", "own-feeds", "help", "no-color"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
@@ -234,7 +234,12 @@ async function main() {
       const { start } = require("../server");
       const port = Number(flags.port || process.env.PORT || 8080);
       const host = flags.host || process.env.HOST || "127.0.0.1";
-      const { port: bound } = await start(port, host, { sources: cfg.sources, sections: cfg.sections, customFeeds: cfg.customFeeds, origin: cfg.baseUrl || undefined, headless: !flags.site, dataDir: flags.data });
+      // Opt in only: listening on loopback does not prove the readers are local.
+      const ownFeeds = !!flags["own-feeds"];
+      if (ownFeeds && !(flags.site && flags.data && !cfg.baseUrl && ["127.0.0.1", "localhost", "::1"].includes(host))) {
+        throw new Error("--own-feeds needs --site and --data, and only works on 127.0.0.1 with no baseUrl");
+      }
+      const { port: bound } = await start(port, host, { sources: cfg.sources, sections: cfg.sections, customFeeds: cfg.customFeeds, origin: cfg.baseUrl || undefined, headless: !flags.site, dataDir: flags.data, ownFeeds });
       const shown = cfg.baseUrl || `http://${host === "0.0.0.0" ? "localhost" : host}:${bound}`;
       say(`Parallax ${version} serving ${cfg.sources.length} outlets${cfg.sections ? ` (sections: ${cfg.sections.join(", ")})` : ""}`);
       say(`  feeds  ${shown}/feeds`);

@@ -4,6 +4,7 @@ Every release of Parallax, newest first. Desktop installers for each version are
 
 ## Unreleased
 
+- Add your own RSS or Atom feeds from Settings in the desktop app or a local server.
 - The CLI, server and library are packaged for npm as `parallax-news`.
 - The website installs as an app and opens offline with the last edition it loaded.
 - A "Your briefing" header on Home with the date and, once you pick a city, the weather and headlines that mention it.

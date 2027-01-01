@@ -1,5 +1,5 @@
 (function () {
-  const { loadWeather, findPlaces, loadNews, loadMarkets, loadProgress, loadInfo, loadPrefs, savePrefs, openStream, hyperliquid } = window.ParallaxData;
+  const { loadFeeds, saveFeeds, loadWeather, findPlaces, loadNews, loadMarkets, loadProgress, loadInfo, loadPrefs, savePrefs, openStream, hyperliquid } = window.ParallaxData;
   const Prefs = window.ParallaxPrefs;
   const Search = window.ParallaxSearch;
   const { esc, compact, fmt, pct, signed, dir, plural, side, sourceSide, toneClass, ago, icons, sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, sourceHref, menuButton, safeUrl, feedItem } = window.ParallaxUI;
@@ -22,7 +22,7 @@
     news: null, markets: null, articles: [], byId: new Map(), coins: [], coinMap: new Map(), candles: new Map(),
     radarSlide: 0, topicSlide: {}, chart: null, chartHover: false,
     pulse: "spx", storySort: "side", subtopic: null, asideSide: "all", side: "all", region: "All", pageN: 1,
-    info: null, desktop: null, update: null, toastFor: null
+    info: null, feeds: null, desktop: null, update: null, toastFor: null
   };
   const TICKER_COINS = ["BTC", "ETH", "SOL", "HYPE", "XRP", "DOGE"];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1069,6 +1069,31 @@
         </section>`;
   }
 
+  function feedsBlock() {
+    if (!state.feeds) return "";
+    const leans = [["", "No rating"], ["-2", "Left"], ["-1", "Lean left"], ["0", "Center"], ["1", "Lean right"], ["2", "Right"]];
+    return `
+        <section class="panel settings-block">
+          <h2>Your feeds</h2>
+          <p class="muted">Add any RSS or Atom feed. It is fetched by this app on your computer and grouped with the other outlets.</p>
+          <form class="mute-form" data-form="feed">
+            <input name="name" maxlength="60" placeholder="Name" aria-label="Feed name" required>
+            <input name="url" type="url" maxlength="500" placeholder="https://example.com/feed.xml" aria-label="Feed address" required>
+            <select name="lean" aria-label="Your rating">${leans.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select>
+            <button class="chip">Add feed</button>
+          </form>
+          <div class="chips">${state.feeds.map((f, i) => `<button class="chip" data-action="remove-feed" data-value="${i}" title="${esc(f.url)}" aria-label="Remove ${esc(f.name)}">${esc(f.name)} ×</button>`).join("") || `<span class="muted small">None added</span>`}</div>
+        </section>`;
+  }
+
+  async function putFeeds(feeds, done) {
+    const res = await saveFeeds(feeds);
+    if (res.error) return notify(res.error);
+    state.feeds = res.feeds;
+    notify(done);
+    rerender();
+  }
+
   function desktopBlock() {
     if (!desktop) {
       return `
@@ -1177,6 +1202,7 @@
         ${layoutBlock()}
         ${locationBlock()}
         ${filtersBlock()}
+        ${feedsBlock()}
         ${sourcesBlock()}
         ${desktopBlock()}
         ${dataBlock()}
@@ -1267,6 +1293,7 @@
     },
     "toggle-symbol": (v) => (Prefs.toggle(profile, "tickerOff", v), saveProfile(), (tickerKeys = ""), renderTicker()),
     "export-data": exportData,
+    "remove-feed": (v) => putFeeds(state.feeds.filter((_, i) => i !== Number(v)), "Feed removed"),
     "set-place": (v) => {
       const [name, lat, lon] = JSON.parse(v);
       Object.assign(profile, { placeName: name, placeLat: lat, placeLon: lon });
@@ -1457,6 +1484,12 @@
   });
 
   app.addEventListener("submit", (e) => {
+    if (e.target.dataset.form === "feed") {
+      e.preventDefault();
+      const { name, url, lean } = Object.fromEntries(new FormData(e.target));
+      putFeeds([...state.feeds, { name, url, lean: lean === "" ? null : Number(lean) }], "Feed added. Its headlines appear after the next fetch.");
+      return;
+    }
     if (e.target.dataset.form === "place") {
       e.preventDefault();
       const city = e.target.elements.city.value.trim();
@@ -1727,6 +1760,10 @@
     });
     loadInfo().then((info) => (state.info = info));
     startDesktop();
+    loadFeeds().then((feeds) => {
+      state.feeds = feeds;
+      if (feeds && parseHash()[0] === "settings") rerender();
+    });
     // Live news arrives over the event stream. This slow poll is only a fallback.
     setInterval(refreshNews, 10 * 60 * 1000);
     setInterval(refreshMarkets, 60 * 1000);

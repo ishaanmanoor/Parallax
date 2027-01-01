@@ -9,6 +9,7 @@ const { classify } = require("./topics");
 const { clusterArticles } = require("./cluster");
 const { createLeanModel } = require("./lean-model");
 const { createImageFinder } = require("./images");
+const { fetchOwnFeed } = require("./own-fetch");
 
 const TTL = 5 * 60 * 1000;
 const MAX_AGE = 72 * 36e5;
@@ -19,7 +20,9 @@ const CONCURRENCY = 16;
 const IMAGE_WAIT = 2500;
 const UA = "Mozilla/5.0 (compatible; ParallaxReader/2.0)";
 
-async function fetchText(url) {
+async function fetchText(url, source) {
+  // Addresses a reader typed in are fetched with every redirect and resolved address checked.
+  if (source?.own) return fetchOwnFeed(url);
   const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml, */*" }, signal: AbortSignal.timeout(12000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
@@ -83,7 +86,7 @@ async function buildNews(fetcher, now = Date.now(), { images = null, leanModel =
     source.feeds.map((url) => async () => {
       const t = tally.get(source.id);
       try {
-        const items = parseFeed(await fetcher(url))
+        const items = parseFeed(await fetcher(url, source))
           .filter((i) => !i.published || now - Date.parse(i.published) < MAX_AGE)
           .slice(0, PER_FEED);
         for (const item of items) {
@@ -203,6 +206,13 @@ function createNewsService({
   // Load progress for the startup screen. Once a result is cached it reports ready.
   getNews.progress = () => (cache ? { phase: "ready", done: 1, total: 1, sources: sources.length } : { ...progress, sources: sources.length });
   getNews.onUpdate = (fn) => listeners.add(fn);
+  // Changes the outlets being read. A copy already serving news fetches again right away.
+  getNews.setSources = async (list) => {
+    sources = list;
+    if (!cache && !pending) return;
+    await pending;
+    await rebuild();
+  };
   return getNews;
 }
 

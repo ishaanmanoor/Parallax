@@ -1,6 +1,8 @@
 // Finds a lead image for articles whose feed item has none, by reading the og:image or
 // twitter:image tag from the top of the article page. Results are cached by link, so each
 // article page is only fetched once across feed refreshes.
+const dns = require("dns");
+const net = require("net");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const MAX_BYTES = 300 * 1024;
 const CONCURRENCY = 12;
@@ -79,16 +81,33 @@ function isPublicUrl(link) {
   try {
     const { protocol, hostname } = new URL(link);
     if (!/^https?:$/.test(protocol)) return false;
-    const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    // "localhost." names the same machine as "localhost".
+    const host = hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "").toLowerCase();
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || !host.includes(".") && !host.includes(":")) return false;
-    if (host.includes(":")) return !/^(::1?|fc|fd|fe80)/.test(host) && !host.startsWith("::ffff:");
-    const ip = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-    if (!ip) return true;
-    const [a, b] = [Number(ip[1]), Number(ip[2])];
-    return !(a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224);
+    return net.isIP(host) ? isPublicAddress(host) : true;
   } catch {
     return false;
   }
+}
+
+// This machine, private and link-local ranges, multicast and reserved space. IPv4 rules also
+// cover the same addresses written in their IPv6 mapped form.
+const PRIVATE = new net.BlockList();
+for (const [ip, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.168.0.0", 16], ["224.0.0.0", 3]]) {
+  PRIVATE.addSubnet(ip, bits, "ipv4");
+}
+for (const [ip, bits] of [["::", 127], ["64:ff9b::", 96], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]]) PRIVATE.addSubnet(ip, bits, "ipv6");
+const isPublicAddress = (ip) => !PRIVATE.check(ip, net.isIP(ip) === 6 ? "ipv6" : "ipv4");
+
+// A DNS lookup for http requests that refuses names resolving to a private address. The
+// checked answer is the one connected to, so the name cannot change in between.
+function publicLookup(hostname, options, callback) {
+  dns.lookup(hostname, { ...options, all: true }, (err, list) => {
+    if (!err && !list.every((a) => isPublicAddress(a.address))) err = new Error("blocked private address");
+    if (err) return callback(err);
+    if (options.all) callback(null, list);
+    else callback(null, list[0].address, list[0].family);
+  });
 }
 
 function createImageFinder({ fetchPage = fetchHead, saved = null } = {}) {
@@ -127,4 +146,4 @@ function createImageFinder({ fetchPage = fetchHead, saved = null } = {}) {
   return { find, fill, cached: (link) => cache.get(link), entries: () => [...cache] };
 }
 
-module.exports = { createImageFinder, extractImage, normalizeImage, isPublicUrl };
+module.exports = { createImageFinder, extractImage, normalizeImage, isPublicUrl, publicLookup };
