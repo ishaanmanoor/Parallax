@@ -1,5 +1,5 @@
 (function () {
-  const { loadNews, loadMarkets, loadProgress, loadInfo, loadPrefs, savePrefs, openStream, hyperliquid } = window.ParallaxData;
+  const { loadWeather, findPlaces, loadNews, loadMarkets, loadProgress, loadInfo, loadPrefs, savePrefs, openStream, hyperliquid } = window.ParallaxData;
   const Prefs = window.ParallaxPrefs;
   const Search = window.ParallaxSearch;
   const { esc, compact, fmt, pct, signed, dir, plural, side, sourceSide, toneClass, ago, icons, sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, sourceHref, menuButton, safeUrl, feedItem } = window.ParallaxUI;
@@ -501,7 +501,7 @@
     const top = on.includes("top") ? list.slice(0, 3) : [];
     const used = top.map((c) => c.id);
     const fresh = on.includes("justIn") ? justIn(8, used) : [];
-    const cards = { pulse: pulseCard, latest: latestCard, tone: toneCard };
+    const cards = { local: localCard, pulse: pulseCard, latest: latestCard, tone: toneCard };
     const aside = Prefs.shown(profile, "aside").map((id) => cards[id]()).join("");
     const block = {
       top: () => `
@@ -528,7 +528,75 @@
     };
     // With Top stories hidden, the sidebar cards still have somewhere to go.
     const alone = !on.includes("top") && aside ? `<div class="home-top"><aside class="side">${aside}</aside></div>` : "";
-    app.innerHTML = alone + on.map((id) => block[id]()).join("") || `<p class="empty">Every home section is hidden. <a href="#/settings">Choose what to show</a>.</p>`;
+    app.innerHTML = (profile.briefing ? briefing() : "") + alone + on.map((id) => block[id]()).join("") || `<p class="empty">Every home section is hidden. <a href="#/settings">Choose what to show</a>.</p>`;
+  }
+
+  // ---------- briefing, weather and local headlines ----------
+  const SKY = [[0, "Clear", "☀️"], [2, "Partly cloudy", "⛅"], [3, "Cloudy", "☁️"], [48, "Fog", "🌫️"], [57, "Drizzle", "🌦️"], [67, "Rain", "🌧️"],
+    [77, "Snow", "🌨️"], [82, "Showers", "🌧️"], [86, "Snow showers", "🌨️"], [99, "Thunderstorm", "⛈️"]];
+  let weather = { key: "", at: 0, data: null };
+
+  function refreshWeather() {
+    if (!profile.placeName) return;
+    const key = `${profile.placeLat},${profile.placeLon},${profile.tempUnit}`;
+    if (weather.key === key && Date.now() - weather.at < 15 * 60000) return;
+    weather = { key, at: Date.now(), data: weather.key === key ? weather.data : null };
+    loadWeather(profile.placeLat, profile.placeLon, profile.tempUnit).then((data) => {
+      if (weather.key !== key || !data) return;
+      weather.data = data;
+      const box = document.getElementById("weather");
+      if (box) box.innerHTML = weatherText();
+    });
+  }
+
+  function weatherText() {
+    if (!profile.placeName) return `<b>Weather</b><span>Choose your city ›</span>`;
+    const now = weather.data;
+    if (!now) return `<b>${esc(profile.placeName)}</b><span>Weather unavailable</span>`;
+    const [, text, icon] = SKY.find(([max]) => now.code <= max) || SKY[0];
+    return `<span class="weather-icon" aria-hidden="true">${icon}</span><span class="weather-temp">${Math.round(now.temp)}°${esc(profile.tempUnit)}</span><span><b>${esc(profile.placeName)}</b><span>${text}</span></span>`;
+  }
+
+  function briefing() {
+    refreshWeather();
+    const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    return `
+      <div class="briefing">
+        <div><h1>Your briefing</h1><p class="section-sub">${today}</p></div>
+        <a class="panel weather" id="weather" href="${profile.placeName ? `#/search/${encodeURIComponent(`"${profile.placeName}"`)}` : "#/settings"}">${weatherText()}</a>
+      </div>`;
+  }
+
+  // Headlines naming the reader's city. The feeds are national, so there may be none.
+  function localCard() {
+    if (!profile.placeName) return "";
+    const parsed = Search.parse(`"${profile.placeName}"`);
+    const items = state.articles.filter((a) => Search.matches(parsed, a)).sort(byNewest).slice(0, 4);
+    return `
+      <section class="panel side-card">
+        ${panelTitle(`#/search/${encodeURIComponent(`"${profile.placeName}"`)}`, esc(profile.placeName) + " in the news")}
+        <div class="stack">${items.map((a) => feedItem(a, style(), { thumb: false, compare: false })).join("") || `<p class="empty">No headlines mention ${esc(profile.placeName)} right now.</p>`}</div>
+      </section>`;
+  }
+
+  function locationBlock() {
+    return `
+        <section class="panel settings-block">
+          <h2>Location</h2>
+          <p class="muted">Adds the weather and local headlines to your briefing. The city you search for is sent to Open-Meteo, and nothing is sent until you do.</p>
+          <form class="mute-form" data-form="place"><input name="city" maxlength="80" placeholder="City" aria-label="City"><button class="chip">Find</button></form>
+          <div class="chips" id="places"></div>
+          ${profile.placeName ? `<p class="muted small">Showing ${esc(profile.placeName)}. <button class="chip" data-action="clear-place">Remove</button></p>` : ""}
+          ${pickRow("Temperature", "", choiceChips("temp-unit", profile.tempUnit, [["F", "°F"], ["C", "°C"]]))}
+        </section>`;
+  }
+
+  async function searchPlaces(city) {
+    const box = document.getElementById("places");
+    box.textContent = "Searching…";
+    const found = await findPlaces(city);
+    if (!found.length) return void (box.textContent = "No city found with that name.");
+    box.innerHTML = found.map((p) => `<button class="chip" data-action="set-place" data-value="${esc(JSON.stringify([p.name, p.lat, p.lon]))}">${esc([p.name, p.region, p.country].filter(Boolean).join(", "))}</button>`).join("");
   }
 
   function forYouPage() {
@@ -1078,6 +1146,7 @@
         </section>
         <section class="panel settings-block">
           <h2>Appearance</h2>
+          ${switchRow("Briefing header", "Date and weather at the top of Home.", "toggle-pref", "briefing", profile.briefing)}
           ${lookRow("Theme", "System follows your device.", "theme")}
           ${lookRow("Accent colour", "", "accent")}
           ${lookRow("Font", "", "font")}
@@ -1104,6 +1173,7 @@
           <button class="outline-btn danger" data-action="reset-history">Reset reading history</button>
         </section>
         ${layoutBlock()}
+        ${locationBlock()}
         ${filtersBlock()}
         ${sourcesBlock()}
         ${desktopBlock()}
@@ -1195,6 +1265,13 @@
     },
     "toggle-symbol": (v) => (Prefs.toggle(profile, "tickerOff", v), saveProfile(), (tickerKeys = ""), renderTicker()),
     "export-data": exportData,
+    "set-place": (v) => {
+      const [name, lat, lon] = JSON.parse(v);
+      Object.assign(profile, { placeName: name, placeLat: lat, placeLon: lon });
+      saveProfile();
+    },
+    "clear-place": () => (Object.assign(profile, { placeName: "", placeLat: 0, placeLon: 0 }), saveProfile()),
+    "temp-unit": (v) => setPref("tempUnit", v),
     "story-sort": (v) => (state.storySort = v),
     subtopic: (v) => ((state.subtopic = { topic: parseHash()[1], word: v }), (state.pageN = 1)),
     "toggle-search": (v) => (Prefs.toggle(profile, "searches", v), saveProfile()),
@@ -1378,6 +1455,12 @@
   });
 
   app.addEventListener("submit", (e) => {
+    if (e.target.dataset.form === "place") {
+      e.preventDefault();
+      const city = e.target.elements.city.value.trim();
+      if (city) searchPlaces(city);
+      return;
+    }
     if (e.target.dataset.form !== "mute") return;
     e.preventDefault();
     const word = e.target.elements.word.value.trim();
