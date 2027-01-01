@@ -5,6 +5,8 @@
   const { esc, compact, fmt, pct, signed, dir, plural, side, sourceSide, toneClass, ago, icons, sentimentBar, coverageBar, toneMix, sourceRow, media, articleLink, meta, sourceHref, menuButton, safeUrl, feedItem } = window.ParallaxUI;
   const app = document.getElementById("app");
   const desktop = window.parallaxDesktop || null;
+  // The desktop app serves from a new port each launch, so there is nothing to keep offline.
+  if (!desktop && "serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
   const profile = Prefs.load();
 
   // Settings save to this browser's local storage and, when the server keeps a data folder
