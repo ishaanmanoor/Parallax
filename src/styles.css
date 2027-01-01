@@ -562,3 +562,21 @@ a.chip { display: inline-flex; align-items: center; }
 .follow-pair { display: inline-flex; gap: 2px; }
 .mute-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .mute-form input { min-height: 40px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 10px; background: transparent; color: var(--text); font: inherit; }
+
+/* ---------- layout editor, data and shortcuts ---------- */
+.tabs [hidden] { display: none; }
+.order-list { list-style: none; margin: 0 0 20px; padding: 0; max-width: 460px; }
+.order-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.order-list li > span { flex: 1; }
+.order-list li.off > span { color: var(--dim); }
+.order-list .chip { min-height: 32px; padding: 0 12px; }
+.chip:disabled { opacity: 0.35; cursor: default; }
+.file-chip { display: inline-flex; align-items: center; }
+.file-chip:focus-within { outline: 2px solid var(--accent); }
+.keys-help { inset: 0; margin: auto; padding: 24px; height: max-content; width: min(420px, calc(100vw - 32px)); max-width: none; }
+.keys-help h2 { margin: 0 0 16px; font-size: 18px; }
+.keys-help dl { margin: 0; }
+.keys-help dl div { display: flex; gap: 16px; padding: 6px 0; }
+.keys-help dt { width: 150px; flex: none; }
+.keys-help dd { margin: 0; color: var(--muted); }
+kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }

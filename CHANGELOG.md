@@ -4,6 +4,8 @@ Every release of Parallax, newest first. Desktop installers for each version are
 
 ## Unreleased
 
+- Hide and reorder home sections, sidebar cards and section tabs, and pick which symbols the ticker shows.
+- Export and import your settings, and use keyboard shortcuts (press ? for the list).
 - A menu on every headline: save, share, go to the source, follow or hide it, and ask for more or fewer like it.
 - A Following page for followed topics and sources, saved searches and saved stories.
 - A page for each outlet, and muted words and hidden sources in Settings.
