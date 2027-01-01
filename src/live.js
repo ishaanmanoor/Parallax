@@ -42,6 +42,13 @@
       .then((d) => (d.results || []).map((p) => ({ name: p.name, region: p.admin1, country: p.country, lat: p.latitude, lon: p.longitude })))
       .catch(() => []);
 
+  // Only a desktop or local server answers this; elsewhere the setting stays hidden.
+  const loadFeeds = () => getJson("api/feeds").then((d) => d.feeds).catch(() => null);
+  const saveFeeds = (feeds) =>
+    fetch("api/feeds", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feeds }) })
+      .then(async (res) => (res.ok ? res.json() : { error: (await res.json().catch(() => ({}))).error || "Could not save your feeds" }))
+      .catch(() => ({ error: "Could not reach the server" }));
+
   const loadProgress = () => getJson("api/progress").catch(() => null);
   const loadInfo = () => getJson("api/info").catch(() => null);
 
@@ -259,6 +266,8 @@
   }
 
   window.ParallaxData = {
+    loadFeeds,
+    saveFeeds,
     loadWeather,
     findPlaces,
     loadNews,

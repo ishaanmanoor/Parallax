@@ -561,7 +561,7 @@ body.loading { overflow: hidden; }
 a.chip { display: inline-flex; align-items: center; }
 .follow-pair { display: inline-flex; gap: 2px; }
 .mute-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-.mute-form input { min-height: 40px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 10px; background: transparent; color: var(--text); font: inherit; }
+.mute-form input, .mute-form select { min-height: 40px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 10px; background: transparent; color: var(--text); font: inherit; }
 
 /* ---------- layout editor, data and shortcuts ---------- */
 .tabs [hidden] { display: none; }

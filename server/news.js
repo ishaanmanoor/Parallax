@@ -203,6 +203,13 @@ function createNewsService({
   // Load progress for the startup screen. Once a result is cached it reports ready.
   getNews.progress = () => (cache ? { phase: "ready", done: 1, total: 1, sources: sources.length } : { ...progress, sources: sources.length });
   getNews.onUpdate = (fn) => listeners.add(fn);
+  // Changes the outlets being read. A copy already serving news fetches again right away.
+  getNews.setSources = async (list) => {
+    sources = list;
+    if (!cache && !pending) return;
+    await pending;
+    await rebuild();
+  };
   return getNews;
 }
 

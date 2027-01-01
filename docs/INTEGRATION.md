@@ -40,6 +40,8 @@ npm ci --omit=dev        # just the runtime, no Electron
 node bin/parallax.js help
 ```
 
+A local website can also take feeds from its Settings page: run `parallax serve --site --data ./parallax-data`. This is only offered while the server listens on this machine (127.0.0.1), because the server fetches any address entered there.
+
 ## The CLI
 
 `bin/parallax.js` is Parallax without a window. By default it reads the outlets' feeds itself and keeps the result for 5 minutes in `~/.parallax`, so a few commands in a row only fetch once. Add `--remote https://parallax.ishman.workers.dev` to read the hosted copy instead, which answers instantly.

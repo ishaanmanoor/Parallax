@@ -234,7 +234,7 @@ async function main() {
       const { start } = require("../server");
       const port = Number(flags.port || process.env.PORT || 8080);
       const host = flags.host || process.env.HOST || "127.0.0.1";
-      const { port: bound } = await start(port, host, { sources: cfg.sources, sections: cfg.sections, customFeeds: cfg.customFeeds, origin: cfg.baseUrl || undefined, headless: !flags.site, dataDir: flags.data });
+      const { port: bound } = await start(port, host, { sources: cfg.sources, sections: cfg.sections, customFeeds: cfg.customFeeds, origin: cfg.baseUrl || undefined, headless: !flags.site, dataDir: flags.data, ownFeeds: ["127.0.0.1", "localhost", "::1"].includes(host) });
       const shown = cfg.baseUrl || `http://${host === "0.0.0.0" ? "localhost" : host}:${bound}`;
       say(`Parallax ${version} serving ${cfg.sources.length} outlets${cfg.sections ? ` (sections: ${cfg.sections.join(", ")})` : ""}`);
       say(`  feeds  ${shown}/feeds`);

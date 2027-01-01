@@ -5,6 +5,7 @@ const { createNewsService } = require("./news");
 const { createMarketsService, SYMBOLS } = require("./markets");
 const { createQuoteStream } = require("./stream");
 const { SOURCES } = require("./sources");
+const { ownFeeds } = require("./own-feeds");
 const { publicHandler, packer, PUBLIC } = require("./public-http");
 const { version } = require("../package.json");
 
@@ -89,6 +90,9 @@ function createServer(options = {}) {
   let stream = options.stream || null;
   getNews.onUpdate?.((news) => stream?.send("news", { updated: news.updated, articleCount: news.articleCount }));
   const prefs = options.dataDir ? prefsHandler(options.dataDir) : null;
+  const feeds = options.dataDir && (options.desktop || options.ownFeeds) && getNews.setSources
+    ? ownFeeds({ dataDir: options.dataDir, base: options.sources || SOURCES, getNews })
+    : null;
   const api = {
     "/api/news": getNews,
     "/api/markets": getMarkets,
@@ -112,6 +116,7 @@ function createServer(options = {}) {
       stream ||= createQuoteStream(SYMBOLS.map((s) => s.symbol));
       return stream.handle(req, res);
     }
+    if (pathname === "/api/feeds" && feeds) return feeds(req, res);
     if (pathname === "/api/prefs") return prefs ? prefs(req, res) : res.writeHead(204).end();
     const route = api[pathname];
     if (!route) return serveStatic(req, res);
