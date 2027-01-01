@@ -145,3 +145,10 @@ test("an imported profile keeps only known keys of the right type", () => {
   assert.deepEqual(out.weights.topic, {});
   assert.equal(out.extra, undefined);
 });
+
+test("an imported profile cannot carry markup into the page", () => {
+  const out = Prefs.normalize({ v: 1, topics: ['"><img>:x', "nocolon", "source:Vox"],
+    saved: [{ id: "a", title: "t", source: { name: "n", label: {} }, cluster: { id: "c", articles: { length: '"><img>' } }, sentiment: { compound: "<b>" } }] });
+  assert.deepEqual(out.topics, ["source:Vox"]);
+  assert.deepEqual(out.saved[0], { id: "a", title: "t", source: { name: "n" }, sentiment: { compound: 0 } });
+});
