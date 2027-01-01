@@ -550,3 +550,15 @@ body.loading { overflow: hidden; }
 :root[data-no~="tone"] .sbar-row, :root[data-no~="tone"] .tone-mix { display: none; }
 :root[data-no~="coverage"] .cluster-sum .cov-block { display: none; }
 :root[data-no~="lean"] .meta [class^="lean-"] { display: none; }
+
+/* ---------- headline menu, follow chips and filters ---------- */
+.meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kebab { flex: none; width: 28px; height: 28px; margin: -6px 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.kebab:hover { background: var(--hover); color: var(--text); }
+.card-menu { position: fixed; inset: auto; margin: 0; min-width: 230px; max-width: 320px; padding: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--text); box-shadow: 0 8px 32px var(--shadow); }
+.card-menu button { display: block; width: 100%; padding: 10px 20px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.card-menu button:hover, .card-menu button:focus-visible { background: var(--hover); }
+a.chip { display: inline-flex; align-items: center; }
+.follow-pair { display: inline-flex; gap: 2px; }
+.mute-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.mute-form input { min-height: 40px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 10px; background: transparent; color: var(--text); font: inherit; }
